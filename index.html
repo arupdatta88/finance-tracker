@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Arup's Finance Tracker</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23ff8a3d'/%3E%3Cstop offset='.5' stop-color='%23e8467c'/%3E%3Cstop offset='1' stop-color='%236c4fe0'/%3E%3C/linearGradient%3E%3Crect width='48' height='48' rx='13' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M10 29h7v10h-7zM20.5 23h7v16h-7zM31 16h7v23h-7z'/%3E%3Ccircle cx='15' cy='15' r='7' fill='%23ffd45c'/%3E%3C/svg%3E">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -76,6 +76,77 @@ table.t tr.now td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:22px;width:min(460px,92vw)}
 dialog::backdrop{background:#0007}
 #report{display:none}
+.nav .short,#moreBtn{display:none}
+/* ---- phones ---- */
+@media screen and (max-width:767px){
+ /* bottom tab bar */
+ aside.side{position:fixed;left:0;right:0;bottom:0;z-index:30;gap:0;padding:4px 2px calc(4px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line);overflow:visible}
+ .side .brand,.nav .full{display:none}
+ #nav{flex:1;gap:0;min-width:0}
+ .nav{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:2px;min-height:50px;padding:4px 0;font-size:10px}
+ .nav .short{display:block}
+ .nav svg{width:20px;height:20px}
+ main#main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ /* one-row header; everything else sits behind the "more" button */
+ header.top{position:sticky;top:0;z-index:20;gap:6px;padding:8px}
+ header.top>*{display:none}
+ header.top>#prevM,header.top>#nextM,header.top>#moreBtn{display:inline-flex;flex:0 0 44px;padding:0}
+ header.top>#selM{display:block;flex:1 1 0}
+ header.top>#selY{display:block;flex:0 0 76px;width:76px!important}
+ header.top.open>.btn:not([hidden]),header.top.open>#cur{display:inline-flex;flex:1 1 calc(50% - 6px)}
+ #moreBtn{position:relative}
+ header.top:has(>.alert) #moreBtn::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:99px;background:var(--bad)}
+ /* 16px text stops iOS zooming into fields; 44px targets for fingers */
+ input,select,textarea,table.t input,table.t select,.acct .adj input{font-size:16px}
+ input:not([type=checkbox]):not([type=radio]),select{min-height:44px}
+ .btn{min-height:44px}.btn.sm{min-width:40px;min-height:40px}
+ .pill{min-height:40px}
+ input[type=checkbox],input[type=radio]{width:20px!important;height:20px;vertical-align:middle;accent-color:var(--accent)}
+ .card{padding:14px}
+ .title{font-size:24px;margin-bottom:14px}
+ .kpi{font-size:20px}
+ .accts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .acct{padding:8px}
+ .acct .adj{flex-wrap:wrap}
+ .acct .adj input{flex:1 0 100%;width:100%}
+ .adj .btn{flex:1}
+ #toasts{left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom))}
+ .toast{max-width:none;justify-content:space-between}
+ dialog{max-height:85dvh;padding:18px}
+ /* wide tables scroll sideways with the first column held in place */
+ .tw{max-height:70dvh}
+ table.t:not(.cards) th:first-child,table.t:not(.cards) td:first-child{position:sticky;left:0;background:var(--card)}
+ table.t:not(.cards) th:first-child{z-index:2}
+ table.t:not(.cards) tr.tot td:first-child{background:var(--soft)}
+ table.t:not(.cards) tr.wk td:first-child{background:color-mix(in srgb,var(--warn) 7%,var(--card))}
+ table.t:not(.cards) tr.now td:first-child{background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+ /* editable tables become one card per row */
+ .tw:has(>.cards){max-height:none;overflow:visible}
+ table.cards,table.cards tbody{display:block}
+ table.cards thead{display:none}
+ table.cards tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;padding:10px;margin-bottom:8px;border:1px solid var(--line);border-radius:6px;background:var(--page)}
+ table.cards td{display:block;grid-column:span 3;min-width:0!important;width:auto!important;padding:0;border:0;white-space:normal;background:none}
+ table.cards td[data-l]::before{content:attr(data-l);display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}
+ table.cards td input:not([type=checkbox]),table.cards td select{width:100%;min-width:0!important;border-color:var(--line);background:var(--card);padding:6px 8px}
+ table.cards tr.tot{background:var(--soft)}
+ table.cards tr.tot td{background:none;text-align:left}
+ table.cards td.del{text-align:right}
+ table.cards.daily td:nth-child(2){grid-column:1/-1;order:-1}
+ table.cards.daily td:nth-child(3),table.cards.daily td:nth-child(4),table.cards.daily td.del{order:1}
+ table.cards.daily td:nth-child(4){grid-column:span 2}
+ table.cards.daily td.del{grid-column:span 1}
+ table.cards.market td:nth-child(2){grid-column:1/-1;order:-1}
+ table.cards.market td:nth-child(9){grid-column:span 2}
+ table.cards.market td.del{grid-column:span 1}
+ table.cards.market tr.tot td:first-child{grid-column:1/-1}
+ table.cards.market tr.tot td:last-child{display:none}
+ table.cards.budget td{grid-column:span 2;text-align:left}
+ table.cards.budget td:first-child,table.cards.budget td:last-child{grid-column:1/-1}
+ table.cards.budget td:first-child{font-weight:700}
+ table.cards.past td{grid-column:span 2}
+ table.cards.past td:first-child{grid-column:1/-1}
+ table.cards.past td.del{grid-column:1/-1}
+}
 @page{size:A4 portrait;margin:14mm 12mm 16mm;@bottom-right{content:"Page " counter(page) " of " counter(pages);font:9pt Arial}}
 @media print{
  html,body{background:#fff!important;color:#000!important;font-size:10pt}
@@ -128,6 +199,7 @@ dialog::backdrop{background:#0007}
       <select id="selM" aria-label="Month"></select>
       <input id="selY" type="number" min="2000" max="2199" aria-label="Year" style="width:90px">
       <button class="btn" id="nextM" aria-label="Next month"><i data-lucide="chevron-right"></i></button>
+      <button class="btn" id="moreBtn" type="button" aria-label="More actions" aria-expanded="false"><i data-lucide="ellipsis-vertical"></i></button>
       <button class="btn" id="todayBtn">Today</button>
       <div class="flex-1"></div>
       <button class="btn" data-act="setup"><i data-lucide="copy-plus"></i>Setup Next Month</button>
@@ -163,7 +235,7 @@ dialog::backdrop{background:#0007}
     btn.className='btn';btn.type='button';
     document.querySelector('header').insertBefore(btn,document.querySelector('#cur'));
     const unsaved=()=>hasData(S)&&read()?.json!==now();
-    const mark=()=>{btn.textContent=unsaved()?'Save to file ●':'Save to file';btn.title=unsaved()?'Some changes are not in the file yet':'Writes your data into the dashboard file'};
+    const mark=()=>{btn.classList.toggle('alert',unsaved());btn.textContent=unsaved()?'Save to file ●':'Save to file';btn.title=unsaved()?'Some changes are not in the file yet':'Writes your data into the dashboard file'};
 
     const appSave=save;
     save=()=>{appSave();mark()};
@@ -234,7 +306,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const btn=document.createElement('button');
   btn.className='btn';btn.type='button';btn.dataset.act='view';btn.dataset.id='data';
   document.querySelector('header').insertBefore(btn,document.querySelector('#cur'));
-  function status(s,d=''){state=s;detail=d;btn.hidden=!cfg();btn.textContent='Drive: '+s;btn.title=d}
+  function status(s,d=''){btn.classList.toggle('alert',s.includes('⚠'));state=s;detail=d;btn.hidden=!cfg();btn.textContent='Drive: '+s;btn.title=d}
 
   async function call(c,body){
     let res,text,r;
@@ -356,7 +428,7 @@ const DEF_ACC=['bKash','Nagad','PathaoPay','DBBL','Rupali','IFIC','AB Bank','Son
 const METHODS=['Cash','bKash','Nagad','PathaoPay','Bank','Card'];
 const CURS={BDT:'৳',USD:'$',INR:'₹',NPR:'रू',EUR:'€'};
 const LEDGER=[['salary','Salary / Other'],['freelance','Freelance'],['home','Home'],['personal','Personal'],['marriage','Marriage'],['medical','Medical'],['son','Abhiraj (Son)'],['electric','Electric Recharge']];
-const VIEWS=[['overview','Executive Overview','layout-dashboard'],['daily','Daily Expenditure','receipt'],['market','Monthly Market List','shopping-basket'],['budget','Cost-Income','wallet'],['annual','Annual Summary','calendar-range'],['events','Events & Tours','map'],['data','Import & Backup','database']];
+const VIEWS=[['overview','Executive Overview','layout-dashboard','Overview'],['daily','Daily Expenditure','receipt','Daily'],['market','Monthly Market List','shopping-basket','Market'],['budget','Cost-Income','wallet','Income'],['annual','Annual Summary','calendar-range','Annual'],['events','Events & Tours','map','Events'],['data','Import & Backup','database','Backup']];
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s);
@@ -561,7 +633,7 @@ V.daily=()=>{
     <td style="min-width:170px">${inp(`d|${e.id}|note`,e.note||'',`placeholder="${esc(m.dn[e.date]||'Description')}" aria-label="Description"`)}</td>
     <td><select data-k="d|${e.id}|cat">${opts(Object.entries(DAILY),e.cat)}</select></td>
     <td><select data-k="d|${e.id}|method">${methodOpts(e.method)}</select></td>
-    <td>${amtInp(`d|${e.id}|amt`,e.amt,'Amount')}</td><td>${delBtn('delD',e.id)}</td></tr>`).join('');
+    <td>${amtInp(`d|${e.id}|amt`,e.amt,'Amount')}</td><td class="del">${delBtn('delD',e.id)}</td></tr>`).join('');
   return `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
     ${kpi('Total Spent',money(tot),'Transport + Food + Other/Purchase')}
     ${kpi('Average per Spending Day',money(days?r2(tot/days):0),`${days} spending day${days===1?'':'s'}`)}
@@ -589,7 +661,7 @@ V.daily=()=>{
     <div class="accts">${acct('nSave (USD)','nsave',m.nsave)}${acct('Freelance Income','freelance',freelanceOf(m))}</div>
   </section>
   <div class="card mt-3"><div class="flex justify-between flex-wrap gap-2 mb-2"><h2>Daily Expenses</h2>${modeTabs(UI.dMode,'dMode')}</div>
-    ${UI.dMode==='grid'?grid('d'):rows?`<div class="tw"><table class="t"><thead><tr><th>Date</th><th>Item / description</th><th>Category</th><th>Payment</th><th class="r">Amount</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="mut py-6 text-center">No expenses this month yet.</div>'}
+    ${UI.dMode==='grid'?grid('d'):rows?`<div class="tw"><table class="t cards daily"><thead><tr><th>Date</th><th>Item / description</th><th>Category</th><th>Payment</th><th class="r">Amount</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="mut py-6 text-center">No expenses this month yet.</div>'}
   </div>`;
 };
 
@@ -597,16 +669,16 @@ V.market=()=>{
   const m=M(),y=+UI.key.slice(0,4),Y=marketYear(y);
   const planned=m.market.filter(e=>clean(e.amt)==='');
   const rows=[...m.market].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.cat-b.cat).map(e=>`<tr>
-    <td>${inp(`m|${e.id}|date`,e.date||'','type="date" aria-label="Date"')}</td>
+    <td data-l="Date">${inp(`m|${e.id}|date`,e.date||'','type="date" aria-label="Date"')}</td>
     <td style="min-width:150px">${inp(`m|${e.id}|name`,e.name||'','placeholder="Item" aria-label="Item"')}</td>
-    <td><select data-k="m|${e.id}|cat">${opts(cats().map(c=>[c.i,c.n]),e.cat)}</select></td>
-    <td style="width:60px">${inp(`m|${e.id}|qty`,e.qty||'','aria-label="Quantity" style="min-width:48px"')}</td>
-    <td style="width:60px">${inp(`m|${e.id}|unit`,e.unit||'','aria-label="Unit" style="min-width:48px"')}</td>
-    <td>${amtInp(`m|${e.id}|est`,e.est,'Estimated price')}</td>
-    <td>${amtInp(`m|${e.id}|amt`,e.amt,'Actual price')}</td>
-    <td><select data-k="m|${e.id}|method">${methodOpts(e.method)}</select></td>
-    <td><input type="checkbox" data-k="m|${e.id}|rec" ${e.rec?'checked':''} aria-label="Repeat every month" style="width:auto"></td>
-    <td>${delBtn('delM',e.id)}</td></tr>`).join('');
+    <td data-l="Category"><select data-k="m|${e.id}|cat">${opts(cats().map(c=>[c.i,c.n]),e.cat)}</select></td>
+    <td data-l="Qty" style="width:60px">${inp(`m|${e.id}|qty`,e.qty||'','aria-label="Quantity" style="min-width:48px"')}</td>
+    <td data-l="Unit" style="width:60px">${inp(`m|${e.id}|unit`,e.unit||'','aria-label="Unit" style="min-width:48px"')}</td>
+    <td data-l="Estimated">${amtInp(`m|${e.id}|est`,e.est,'Estimated price')}</td>
+    <td data-l="Actual">${amtInp(`m|${e.id}|amt`,e.amt,'Actual price')}</td>
+    <td data-l="Payment"><select data-k="m|${e.id}|method">${methodOpts(e.method)}</select></td>
+    <td data-l="Repeat"><input type="checkbox" data-k="m|${e.id}|rec" ${e.rec?'checked':''} aria-label="Repeat every month" style="width:auto"></td>
+    <td class="del">${delBtn('delM',e.id)}</td></tr>`).join('');
   return `<div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
     ${kpi('এই মাসের খরচ · Selected month',money(marketTotal(m)))}
     ${kpi('গত মাসের খরচ · Previous month',money(marketTotal(M(shiftKey(UI.key,-1)))))}
@@ -629,7 +701,7 @@ V.market=()=>{
     <label class="flex items-center gap-2 mt-2 mut"><input type="checkbox" name="rec" data-k="q|rec"> Repeat every month (copied by Setup Next Month)</label>
   </form>
   <div class="card mt-3"><div class="flex justify-between flex-wrap gap-2 mb-2"><h2>Monthly Market List</h2>${modeTabs(UI.mMode,'mMode')}</div>
-    ${UI.mMode==='grid'?grid('m'):rows?`<div class="tw"><table class="t"><thead><tr><th>Date</th><th>Item</th><th>Category</th><th>Qty</th><th>Unit</th><th class="r">Estimated</th><th class="r">Actual</th><th>Payment</th><th>Repeat</th><th></th></tr></thead><tbody>${rows}<tr class="tot"><td colspan="5">মোট · Total</td><td class="r num">${money(sum(m.market.map(e=>nz(e.est))))}</td><td class="r num">${money(marketTotal(m))}</td><td colspan="3"></td></tr></tbody></table></div>`:'<div class="mut py-6 text-center">No market items this month yet.</div>'}
+    ${UI.mMode==='grid'?grid('m'):rows?`<div class="tw"><table class="t cards market"><thead><tr><th>Date</th><th>Item</th><th>Category</th><th>Qty</th><th>Unit</th><th class="r">Estimated</th><th class="r">Actual</th><th>Payment</th><th>Repeat</th><th></th></tr></thead><tbody>${rows}<tr class="tot"><td colspan="5">মোট · Total</td><td class="r num" data-l="Estimated">${money(sum(m.market.map(e=>nz(e.est))))}</td><td class="r num" data-l="Actual">${money(marketTotal(m))}</td><td colspan="3"></td></tr></tbody></table></div>`:'<div class="mut py-6 text-center">No market items this month yet.</div>'}
   </div>
   <div class="card mt-3"><h2>Category subtotals</h2><div class="grid grid-cols-2 md:grid-cols-5 gap-3">${cats().map(c=>`<div><div class="kl">${esc(c.n)}</div><div class="text-lg font-semibold num">${money(marketTotal(m,e=>+e.cat===c.i))}</div></div>`).join('')}</div></div>
   <div class="card mt-3"><h2>নতুন খাতের নাম · Extra categories (slots 6–8)</h2><div class="grid md:grid-cols-3 gap-2">${[5,6,7].map(i=>inp('cat|'+i,S.settings.marketCats[i],`placeholder="Category ${i+1} name" aria-label="Extra category ${i+1}"`)).join('')}</div></div>`;
@@ -641,9 +713,9 @@ V.budget=()=>{
     let tb=0,ts=0,any=false;
     const rows=list.map(b=>{const s=b.spent(m),lim=has(m.budgets[b.k])?ev(m.budgets[b.k]):null,p=lim?s/lim:(lim===0&&s?Infinity:null),st=p===null?null:status(p);
       if(lim!==null){tb+=lim;any=true}ts+=s;
-      return `<tr><td>${esc(b.n)}</td><td style="width:130px">${amtInp('b|'+b.k,m.budgets[b.k],b.n+' budget')}</td><td class="r num">${money(s)}</td><td class="r num ${lim!==null&&lim-s<0?'neg':''}">${lim===null?'—':money(r2(lim-s))}</td>
+      return `<tr><td>${esc(b.n)}</td><td data-l="Budgeted" style="width:130px">${amtInp('b|'+b.k,m.budgets[b.k],b.n+' budget')}</td><td class="r num" data-l="Spent">${money(s)}</td><td data-l="Variance" class="r num ${lim!==null&&lim-s<0?'neg':''}">${lim===null?'—':money(r2(lim-s))}</td>
       <td style="min-width:120px">${st?`<div class="bar"><i style="width:${Math.min(p,1)*100}%;background:${st[0]}"></i></div><div class="text-xs" style="color:${st[0]}">${isFinite(p)?Math.round(p*100)+'% · ':''}${st[1]}</div>`:'<span class="mut">—</span>'}</td></tr>`}).join('');
-    return `<div class="card mt-3"><h2>${title}</h2><div class="tw"><table class="t"><thead><tr><th>Category</th><th class="r">Budgeted</th><th class="r">Spent</th><th class="r">Variance</th><th>% Used</th></tr></thead><tbody>${rows}<tr class="tot"><td>Total</td><td class="r num">${any?money(r2(tb)):'—'}</td><td class="r num">${money(r2(ts))}</td><td class="r num">${any?money(r2(tb-ts)):'—'}</td><td>${any&&tb?Math.round(ts/tb*100)+'%':''}</td></tr></tbody></table></div></div>`;
+    return `<div class="card mt-3"><h2>${title}</h2><div class="tw"><table class="t cards budget"><thead><tr><th>Category</th><th class="r">Budgeted</th><th class="r">Spent</th><th class="r">Variance</th><th>% Used</th></tr></thead><tbody>${rows}<tr class="tot"><td>Total</td><td class="r num" data-l="Budgeted">${any?money(r2(tb)):'—'}</td><td class="r num" data-l="Spent">${money(r2(ts))}</td><td class="r num" data-l="Variance">${any?money(r2(tb-ts)):'—'}</td><td>${any&&tb?Math.round(ts/tb*100)+'%':''}</td></tr></tbody></table></div></div>`;
   };
   const f=(k,n)=>`<label class="block"><span class="kl">${n}</span>${amtInp('l|'+k,l[k],n).replace('<input ','<input class="w-full" ')}</label>`;
   return `<div class="card"><h2>Income, Cost &amp; Savings — ${keyLabel(UI.key)}</h2>
@@ -702,9 +774,9 @@ V.events=()=>{
      <div class="kpi mt-2">${fmtN(T.running[i])} <span class="text-sm mut">${e.currency}</span></div>
      <div class="flex flex-wrap gap-2 mt-2">${e.amounts.map((a,j)=>`<button class="pill" title="Remove this cost" data-act="delAmt" data-id="${e.id}|${j}">${esc(a)} ×</button>`).join('')}</div>
      <form class="fAmt flex gap-2 mt-2" data-id="${e.id}"><input name="amt" data-k="ea|${e.id}" placeholder="Add cost, press Enter" class="flex-1" aria-label="Add cost"><button class="btn">Add</button></form></div>`).join('')||'<div class="card mut">No running events.</div>'}</div>
-  <div class="card mt-3"><div class="flex justify-between"><h2>Past Events Summary</h2><button class="btn sm" data-act="addPast">Add row</button></div><div class="tw"><table class="t"><thead><tr><th>Event</th><th class="r">Total (TK)</th><th class="r">NPR</th><th class="r">INR</th><th></th></tr></thead><tbody>
-    ${E.past.map(p=>`<tr><td>${inp(`pa|${p.id}|name`,p.name,'aria-label="Event"')}</td><td>${amtInp(`pa|${p.id}|tk`,p.tk,'TK')}</td><td>${amtInp(`pa|${p.id}|npr`,p.npr,'NPR')}</td><td>${amtInp(`pa|${p.id}|inr`,p.inr,'INR')}</td><td>${delBtn('delPast',p.id)}</td></tr>`).join('')}
-    <tr class="tot"><td>All Past Events</td><td class="r num">${fmtN(T.past.TK)}</td><td class="r num">${fmtN(T.past.NPR)}</td><td class="r num">${fmtN(T.past.INR)}</td><td></td></tr></tbody></table></div></div>`;
+  <div class="card mt-3"><div class="flex justify-between"><h2>Past Events Summary</h2><button class="btn sm" data-act="addPast">Add row</button></div><div class="tw"><table class="t cards past"><thead><tr><th>Event</th><th class="r">Total (TK)</th><th class="r">NPR</th><th class="r">INR</th><th></th></tr></thead><tbody>
+    ${E.past.map(p=>`<tr><td>${inp(`pa|${p.id}|name`,p.name,'aria-label="Event"')}</td><td data-l="TK">${amtInp(`pa|${p.id}|tk`,p.tk,'TK')}</td><td data-l="NPR">${amtInp(`pa|${p.id}|npr`,p.npr,'NPR')}</td><td data-l="INR">${amtInp(`pa|${p.id}|inr`,p.inr,'INR')}</td><td class="del">${delBtn('delPast',p.id)}</td></tr>`).join('')}
+    <tr class="tot"><td>All Past Events</td><td class="r num" data-l="TK">${fmtN(T.past.TK)}</td><td class="r num" data-l="NPR">${fmtN(T.past.NPR)}</td><td class="r num" data-l="INR">${fmtN(T.past.INR)}</td><td></td></tr></tbody></table></div></div>`;
 };
 
 V.data=()=>{
@@ -738,7 +810,7 @@ function render(){
   const a=document.activeElement,fk=a?.dataset?.k;
   const keep={};document.querySelectorAll('#main [data-k^="q|"],#main [data-k^="ea|"],#main [data-k^="adj|"]').forEach(e=>keep[e.dataset.k]=e.type==='checkbox'?e.checked:e.value);
   const sy=scrollY,tw=[...document.querySelectorAll('#main .tw')].map(e=>[e.scrollTop,e.scrollLeft]);
-  $('#nav').innerHTML=VIEWS.map(([id,n,i])=>`<button class="nav ${UI.view===id?'on':''}" data-act="view" data-id="${id}" ${UI.view===id?'aria-current="page"':''}><i data-lucide="${i}"></i>${n}</button>`).join('');
+  $('#nav').innerHTML=VIEWS.map(([id,n,i,s])=>`<button class="nav ${UI.view===id?'on':''}" data-act="view" data-id="${id}" ${UI.view===id?'aria-current="page"':''}><i data-lucide="${i}"></i><span class="full">${n}</span><span class="short" aria-hidden="true">${s}</span></button>`).join('');
   $('#selM').value=+UI.key.slice(5,7);$('#selY').value=+UI.key.slice(0,4);$('#cur').value=S.settings.currency;
   if(!S.settings.marketCats[UI.mCat])UI.mCat=cats()[0]?.i??0;
   $('#main').innerHTML=`<div class="eyebrow">${UI.view==='annual'?UI.key.slice(0,4):UI.view==='events'||UI.view==='data'?'All time':keyLabel(UI.key)}</div><h1 class="title">${VIEWS.find(v=>v[0]===UI.view)[1]}</h1>`+V[UI.view]();
@@ -862,6 +934,7 @@ $('#prevM').onclick=()=>setMonth(shiftKey(UI.key,-1));
 $('#nextM').onclick=()=>setMonth(shiftKey(UI.key,1));
 $('#todayBtn').onclick=()=>setMonth(todayISO().slice(0,7));
 $('#themeBtn').onclick=()=>{S.settings.theme=S.settings.theme==='dark'?'light':'dark';save();applyTheme();render()};
+$('header').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id==='themeBtn')return;const open=b.id==='moreBtn'&&!$('header').classList.contains('open');$('header').classList.toggle('open',open);$('#moreBtn').setAttribute('aria-expanded',open)});
 
 /* ================= setup next month ================= */
 async function setupNext(){
