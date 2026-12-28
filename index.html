@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arup's Finance Tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23ff8a3d'/%3E%3Cstop offset='.5' stop-color='%23e8467c'/%3E%3Cstop offset='1' stop-color='%236c4fe0'/%3E%3C/linearGradient%3E%3Crect width='48' height='48' rx='13' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M10 29h7v10h-7zM20.5 23h7v16h-7zM31 16h7v23h-7z'/%3E%3Ccircle cx='15' cy='15' r='7' fill='%23ffd45c'/%3E%3C/svg%3E">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Manrope:wght@600;700;800&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--page:#f4f1eb;--card:#fbfaf7;--ink:#252a26;--mut:#666d66;--line:#ded9cf;--soft:#e7e9e1;--accent:#b85e40;--accent-dark:#98452e;--sage:#506757;
+--s1:#506757;--s2:#b85e40;--s3:#c4983f;--grid:#e6e1d7;--good:#3f7a54;--warn:#b7791f;--bad:#b23a3a;--shadow:0 18px 46px rgba(39,43,36,.07)}
+:root.dark{--page:#17211d;--card:#202c26;--ink:#edf1e9;--mut:#aebbb0;--line:#34443a;--soft:#293a30;--accent:#d47a57;--accent-dark:#e49370;--sage:#b4c7b2;
+--s1:#8fae93;--s2:#d47a57;--s3:#d9b262;--grid:#34443a;--good:#86c99b;--warn:#e9b85c;--bad:#f08b86;--shadow:0 18px 46px rgba(0,0,0,.24);color-scheme:dark}
+body{margin:0;background:var(--page);color:var(--ink);font-family:'DM Sans','Noto Sans Bengali',system-ui,'Segoe UI',sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+h1,h2,.kpi,.brand{font-family:Manrope,'Noto Sans Bengali',system-ui,sans-serif}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px;min-width:0;box-shadow:var(--shadow)}
+h2,main h2{font-weight:700;font-size:16px;letter-spacing:-.02em;margin:0 0 12px}
+main h2.sec{font-size:19px;margin-top:28px}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--accent)}
+.title{font-size:30px;font-weight:700;letter-spacing:-.045em;line-height:1.15;margin:4px 0 20px}
+.mut{color:var(--mut)}.num{font-variant-numeric:tabular-nums}
+.kpi{font-size:26px;font-weight:700;letter-spacing:-.04em;line-height:1.25;margin-top:6px;overflow-wrap:anywhere}
+.kl{font-size:10.5px;color:var(--mut);font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+input,select,textarea{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inherit;min-width:0}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:4px;padding:8px 14px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap;transition:background-color .15s,border-color .15s}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
+.btn.sm{padding:4px 8px;font-size:12px}
+.btn svg{width:16px;height:16px}
+.side{background:var(--card);border-color:var(--line)}
+.brand{display:flex;align-items:center;gap:11px;flex-shrink:0;font-weight:800;line-height:1.12;letter-spacing:-.02em}
+.brand svg{width:44px;height:44px;flex-shrink:0;filter:drop-shadow(0 6px 10px rgba(232,70,124,.28))}
+.brand span{display:none;font-size:13px}
+.brand b{display:block;font-size:19px;font-weight:800;background:linear-gradient(90deg,#e8622f,#d93d77,#6c4fe0);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root.dark .brand b{background-image:linear-gradient(90deg,#ff9d5c,#ff6fa0,#a48fff)}
+@media(min-width:768px){.brand{padding:6px 6px 18px;margin-bottom:8px;border-bottom:1px solid var(--line)}.brand span{display:block}}
+.top{background:var(--page);border-color:var(--line)}
+@media(min-width:768px){.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--page) 92%,transparent);backdrop-filter:blur(10px)}}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:4px;cursor:pointer;color:var(--mut);font-weight:500;background:none;border:0;white-space:nowrap;text-align:left}
+.nav:hover{color:var(--ink);background:var(--soft)}
+.nav svg{width:17px;height:17px}.nav.on{background:var(--accent);color:#fff;font-weight:600}
+.pill{border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;background:var(--card);color:var(--ink);font-weight:500}
+.pill.on{background:var(--sage);border-color:var(--sage);color:var(--card)}
+.tw{overflow:auto;max-height:560px}
+table.t{width:100%;border-collapse:collapse}
+table.t th{position:sticky;top:0;background:var(--card);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:700;text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+table.t td{padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t .r{text-align:right}
+table.t input,table.t select{border-color:transparent;background:transparent;padding:4px 6px;width:100%}
+table.t input:hover,table.t select:hover{border-color:var(--line)}
+table.t select option{background:var(--card)}
+table.t tr.tot td{font-weight:700;background:var(--soft)}
+table.t tr.wk td{background:color-mix(in srgb,var(--warn) 7%,transparent)}
+table.t tr.now td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.accts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.acct{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--page);min-width:0}
+.acct input{width:100%}
+.acct input.bal{font:700 20px Manrope,'DM Sans',sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.adj{display:flex;gap:6px}
+.acct .adj input{flex:1;width:0;padding:5px 8px;font-size:13px}
+.adj .btn{width:34px;padding:4px 0;font-size:17px;line-height:1}
+.adj .add{color:var(--good)}.adj .sub{color:var(--bad)}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px}
+.neg{color:var(--bad)}
+.chart{position:relative;height:260px}
+#toasts{position:fixed;right:14px;bottom:14px;z-index:60;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--ink);color:var(--page);padding:10px 14px;border-radius:4px;box-shadow:0 8px 30px #0004;max-width:360px;display:flex;gap:12px;align-items:center}
+.toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.toast.err{background:#be123c;color:#fff}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:22px;width:min(460px,92vw)}
+dialog::backdrop{background:#0007}
+#report{display:none}
+@page{size:A4 portrait;margin:14mm 12mm 16mm;@bottom-right{content:"Page " counter(page) " of " counter(pages);font:9pt Arial}}
+@media print{
+ html,body{background:#fff!important;color:#000!important;font-size:10pt}
+ body>*:not(#report){display:none!important}
+ #report{display:block!important;color:#111;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #report h1{font-size:17pt;font-weight:700;margin:0}
+ #report h3{font-size:11.5pt;font-weight:700;margin:14px 0 5px;border-bottom:1.5px solid #111;padding-bottom:2px;break-after:avoid}
+ #report h4{font-size:10pt;font-weight:700;margin:8px 0 3px;break-after:avoid}
+ #report table{width:100%;border-collapse:collapse;font-size:9pt}
+ #report thead{display:table-header-group}
+ #report th,#report td{border:0.5pt solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}
+ #report th{background:#eee}
+ #report .r{text-align:right;white-space:nowrap}
+ #report tr{break-inside:avoid}
+ #report tr.tot td{font-weight:700;background:#f4f4f4}
+ #report .keep{break-inside:avoid}
+ #report .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px;break-inside:avoid}
+ #report .kpis div{border:1pt solid #333;border-radius:5px;padding:6px}
+ #report .kpis span{display:block;font-size:7.5pt;color:#444}
+ #report .kpis b{font-size:12pt}
+ #report .sign{display:flex;justify-content:space-between;margin-top:42px;break-inside:avoid}
+ #report .sign div{border-top:0.8pt solid #111;width:42%;padding-top:3px;font-size:9pt}
+}
+</style>
+</head>
+<body>
+
+<div class="md:flex min-h-screen">
+  <aside class="side md:w-60 md:h-screen md:sticky md:top-0 flex md:flex-col gap-1 p-2 md:p-3 overflow-x-auto border-b md:border-b-0 md:border-r shrink-0">
+    <div class="brand" role="img" aria-label="Arup's Finance Tracker">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <defs><linearGradient id="logoBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff8a3d"/><stop offset=".5" stop-color="#e8467c"/><stop offset="1" stop-color="#6c4fe0"/></linearGradient></defs>
+        <rect width="48" height="48" rx="13" fill="url(#logoBg)"/>
+        <rect x="10" y="29" width="7" height="10" rx="2" fill="#fff" opacity=".75"/>
+        <rect x="20.5" y="23" width="7" height="16" rx="2" fill="#fff" opacity=".88"/>
+        <rect x="31" y="16" width="7" height="23" rx="2" fill="#fff"/>
+        <path d="M11 25 22 17l6 3 9-10" fill="none" stroke="#5ef2c2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M31.5 9.5H38V16" fill="none" stroke="#5ef2c2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="13" cy="12.5" r="7" fill="#ffd45c"/>
+        <text x="13" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#8a4b00">৳</text>
+      </svg>
+      <span>Arup's Finance<b>Tracker</b></span>
+    </div>
+    <nav id="nav" class="flex md:flex-col gap-1"></nav>
+  </aside>
+
+  <div class="flex-1 min-w-0">
+    <header class="top flex flex-wrap gap-2 items-center p-3 md:px-6 border-b">
+      <button class="btn" id="prevM" aria-label="Previous month"><i data-lucide="chevron-left"></i></button>
+      <select id="selM" aria-label="Month"></select>
+      <input id="selY" type="number" min="2000" max="2199" aria-label="Year" style="width:90px">
+      <button class="btn" id="nextM" aria-label="Next month"><i data-lucide="chevron-right"></i></button>
+      <button class="btn" id="todayBtn">Today</button>
+      <div class="flex-1"></div>
+      <button class="btn" data-act="setup"><i data-lucide="copy-plus"></i>Setup Next Month</button>
+      <button class="btn" data-act="exportMenu"><i data-lucide="sheet"></i>Export to Excel</button>
+      <button class="btn pri" data-act="report"><i data-lucide="printer"></i>Print / Save PDF Report</button>
+      <select id="cur" aria-label="Currency symbol" title="Changes the symbol only, no conversion"></select>
+      <button class="btn" id="themeBtn" aria-label="Toggle light or dark mode"><i data-lucide="sun-moon"></i></button>
+    </header>
+    <main id="main" class="p-3 md:p-8 max-w-[1400px] mx-auto"></main>
+  </div>
+</div>
+
+<input type="file" id="xlsIn" accept=".xlsx,.xls,.csv" multiple hidden>
+<input type="file" id="jsonIn" accept=".json" hidden>
+<div id="toasts" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+<div id="report"></div>
+
+<script id="hb-file">
+/* ================= keep data inside this HTML file ================= */
+(()=>{
+  // Taken before the app draws anything, so a saved copy starts out clean.
+  const PAGE=document.documentElement.cloneNode(true),ME=document.currentScript;
+  const SEEN='hb_file_seen';
+
+  document.addEventListener('DOMContentLoaded',()=>{
+    const read=()=>{try{return JSON.parse(localStorage.getItem(SEEN))}catch(e){return null}};
+    const remember=(savedAt,json)=>{try{localStorage.setItem(SEEN,JSON.stringify({savedAt,json}))}catch(e){}};
+    const now=()=>JSON.stringify(S);
+    const hasData=o=>Object.keys(o.months).length>0||o.events.running.length>0||o.events.past.length>0;
+
+    const btn=document.createElement('button');
+    btn.className='btn';btn.type='button';
+    document.querySelector('header').insertBefore(btn,document.querySelector('#cur'));
+    const unsaved=()=>hasData(S)&&read()?.json!==now();
+    const mark=()=>{btn.textContent=unsaved()?'Save to file ●':'Save to file';btn.title=unsaved()?'Some changes are not in the file yet':'Writes your data into the dashboard file'};
+
+    const appSave=save;
+    save=()=>{appSave();mark()};
+
+    function page(savedAt){
+      const doc=PAGE.cloneNode(true),body=doc.querySelector('body');
+      doc.querySelector('#hb-data')?.remove();
+      doc.querySelectorAll('style').forEach(s=>{if(s.textContent.includes('tailwindcss v'))s.remove()});
+      for(let n=ME.nextElementSibling;n;n=n.nextElementSibling)if(n.tagName==='SCRIPT')body.append('\n\n',n.cloneNode(true));
+      const data=document.createElement('script');
+      data.id='hb-data';data.type='application/json';
+      data.textContent=JSON.stringify({savedAt,data:S}).replace(/</g,'\\u003c');
+      doc.querySelector('#hb-file').before(data,'\n');
+      return '<!DOCTYPE html>\n'+doc.outerHTML;
+    }
+
+    btn.onclick=async()=>{
+      const savedAt=new Date().toISOString(),html=page(savedAt),json=now();
+      try{
+        if(window.showSaveFilePicker){
+          const h=await showSaveFilePicker({suggestedName:'index.html',types:[{description:'Dashboard',accept:{'text/html':['.html']}}]});
+          const w=await h.createWritable();await w.write(html);await w.close();
+          toast('Saved. Copy this file to the other PC and open it.');
+        }else{
+          download(new Blob([html],{type:'text/html'}),'index.html');
+          toast('A new index.html is in your Downloads folder. Use that file from now on.');
+        }
+        remember(savedAt,json);mark();
+      }catch(e){if(e.name!=='AbortError')toast('The file could not be saved: '+e.message,'err')}
+    };
+
+    async function loadFromFile(){
+      // With Google Drive connected, Drive is the source of truth.
+      if(localStorage.getItem('hb_sync'))return;
+      const el=document.querySelector('#hb-data');if(!el)return;
+      let file,data;
+      try{file=JSON.parse(el.textContent);data=normalize(file.data)}
+      catch(e){toast('The data stored in this file could not be read.','err');return}
+      const seen=read(),json=JSON.stringify(data);
+      if(seen?.savedAt===file.savedAt)return;
+      const mine=now();
+      // Data in this browser that never reached a file is not replaced without asking.
+      if(hasData(S)&&mine!==json&&mine!==seen?.json){
+        const use=await ask(`<h2>Which data do you want?</h2><p>This file holds data saved on ${esc(new Date(file.savedAt).toLocaleString())}. This browser has different data.</p><p class="mt-2">Choosing the file replaces the browser's data. Cancel keeps the browser's data.</p>`,'Use the file data');
+        if(!use){remember(file.savedAt,json);mark();return}
+        try{localStorage.setItem(KEY+'_before_file',mine)}catch(e){}
+      }
+      S=data;appSave();remember(file.savedAt,now());applyTheme();render();mark();
+    }
+
+    window.addEventListener('beforeunload',e=>{if(read()&&unsaved()){e.preventDefault();e.returnValue=''}});
+    window.addEventListener('storage',mark);
+    mark();loadFromFile();
+  });
+})();
+</script>
+
+<script id="hb-drive">
+/* ================= Google Drive sync (server side: Code.gs) ================= */
+document.addEventListener('DOMContentLoaded',()=>{
+  const CFG='hb_sync';
+  const cfg=()=>{try{return JSON.parse(localStorage.getItem(CFG))}catch(e){return null}};
+  const setCfg=c=>localStorage.setItem(CFG,JSON.stringify(c));
+  const hasData=o=>Object.keys(o.months).length>0||o.events.running.length>0||o.events.past.length>0;
+  const ERR={auth:'Wrong passphrase.',setup:'Set a passphrase of 12 or more characters in Code.gs, then deploy a new version.'};
+  let chain=Promise.resolve(),timer,paused=false,state='',detail='';
+
+  const btn=document.createElement('button');
+  btn.className='btn';btn.type='button';btn.dataset.act='view';btn.dataset.id='data';
+  document.querySelector('header').insertBefore(btn,document.querySelector('#cur'));
+  function status(s,d=''){state=s;detail=d;btn.hidden=!cfg();btn.textContent='Drive: '+s;btn.title=d}
+
+  async function call(c,body){
+    let res,text,r;
+    try{
+      res=await fetch(c.url,{method:'POST',body:JSON.stringify({key:c.key,...body}),signal:AbortSignal.timeout(30000)});
+      text=await res.text();
+    }catch(e){throw new Error(`The browser could not get a reply (${e.message}). Check the internet connection and any ad blocker, and that the deployed code is the full Code.gs.`)}
+    try{r=JSON.parse(text)}
+    catch(e){
+      // Google answers with an HTML page when the script itself fails; show what it says.
+      const said=new DOMParser().parseFromString(text,'text/html').body.textContent.replace(/\s+/g,' ').trim().slice(0,160);
+      throw new Error(`Google replied with a page instead of data (${res.status}): ${said}`);
+    }
+    if(!r.ok&&r.error!=='conflict')throw new Error(ERR[r.error]||r.error);
+    return r;
+  }
+
+  function later(ms){clearTimeout(timer);timer=setTimeout(sync,ms)}
+  function sync(){
+    if(!cfg()||paused)return chain;
+    return chain=chain.then(async()=>{
+      const c=cfg();if(!c||paused)return;
+      status('syncing…');
+      await reconcile(await call(c,{action:'load'}));
+    }).catch(e=>{status('not synced ⚠',e.message);toast('Drive sync: '+e.message,'err')});
+  }
+
+  function done(rev,dirty=false){const c=cfg();if(c){setCfg({...c,rev,dirty});status(dirty?'saving…':'synced ✓')}}
+  function adopt(data,rev){S=data;appSave();done(rev);applyTheme();render()}
+  const busy=()=>$('#dlg').open||document.activeElement?.matches('#main input,#main select,#main textarea');
+
+  async function reconcile(r){
+    const c=cfg();if(!c)return;
+    if(!r.data)return push(r.rev);
+    const theirs=normalize(r.data);
+    if(JSON.stringify(theirs)===JSON.stringify(S))return done(r.rev);
+    if(r.rev===c.rev&&c.dirty)return push(r.rev);
+    // Don't swap the data under someone who is typing.
+    if(busy()){status('waiting…','Will update when you finish editing');return later(5000)}
+    if(!c.dirty)return adopt(theirs,r.rev);
+    return conflict(theirs,r.rev);
+  }
+
+  async function push(base){
+    if(!cfg())return;
+    const json=JSON.stringify(S);
+    const r=await call(cfg(),{action:'save',data:JSON.parse(json),base});
+    if(!r.ok)return reconcile(r);
+    const changed=JSON.stringify(S)!==json;
+    done(r.rev,changed);
+    if(changed)later(1500);
+  }
+
+  async function conflict(theirs,rev){
+    const d=$('#dlg');
+    const choice=await new Promise(res=>{
+      d.innerHTML=`<form method="dialog"><h2>This PC and Google Drive differ</h2><p>Both have data that the other does not. Choose which to keep. A backup of the other one is downloaded first.</p><div class="flex flex-wrap justify-end gap-2 mt-4"><button class="btn" value="">Decide later</button><button class="btn" value="mine">Keep this PC's data</button><button class="btn pri" value="drive">Use Google Drive data</button></div></form>`;
+      d.returnValue='';d.onclose=()=>res(d.returnValue);d.showModal();
+    });
+    if(!choice){paused=true;status('paused ⚠','Press Sync now under Import & Backup to decide');return}
+    const lost=choice==='drive'?S:theirs;
+    download(new Blob([JSON.stringify(lost,null,2)],{type:'application/json'}),`budget-replaced-${todayISO()}.json`);
+    if(choice==='drive')return adopt(theirs,rev);
+    return push(rev);
+  }
+
+  const appSave=save;
+  save=()=>{appSave();const c=cfg();if(c){setCfg({...c,dirty:true});status('saving…');later(1500)}};
+
+  async function connect(){
+    const ok=await ask(`<h2>Connect Google Drive</h2><label class="block mb-2">Web app link<br><input name="url" type="url" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%"></label><label class="block">Passphrase<br><input name="key" type="password" style="width:100%"></label><p class="mut text-xs mt-3">Both are remembered in this browser. Don't connect on a shared or public PC.</p>`,'Connect');
+    if(!ok)return;
+    const url=$('#dlg input[name=url]').value.trim(),key=$('#dlg input[name=key]').value;
+    if(!/^(https:\/\/script\.google\.com\/.+\/exec|http:\/\/(localhost|127\.0\.0\.1)[:/].*)$/.test(url))return toast('Paste the web app link that ends in /exec','err');
+    try{await call({url,key},{action:'load'})}catch(e){return toast(e.message,'err')}
+    paused=false;setCfg({url,key,rev:null,dirty:hasData(S)});
+    await sync();render();
+  }
+
+  ACT.driveConnect=connect;
+  ACT.driveSync=async()=>{paused=false;await sync();if(state.startsWith('synced'))toast('Google Drive is up to date')};
+  ACT.driveOff=async()=>{
+    if(!await ask('<h2>Disconnect Google Drive?</h2><p>This PC stops syncing. The data stays both here and in Drive.</p>','Disconnect'))return;
+    clearTimeout(timer);localStorage.removeItem(CFG);status('');render();
+  };
+  // While connected, erasing or loading sample data reaches Drive too.
+  for(const name of ['wipe','sample']){
+    const run=ACT[name];
+    ACT[name]=async id=>{
+      if(cfg()&&!await ask('<h2>This also replaces your Google Drive data</h2><p>Every connected PC will receive the change. Disconnect first to change only this PC.</p>','Continue'))return;
+      return run(id);
+    };
+  }
+
+  const view=V.data;
+  V.data=()=>{
+    const on=cfg();
+    return `<div class="card mb-4 flex flex-wrap gap-3 items-center"><div class="flex-1 min-w-[220px]"><b>Google Drive sync</b><div class="mut">${on?'Connected. Changes are saved to your Drive and loaded when the dashboard opens.':'Save your data to your own Google Drive and load it on any PC.'}</div></div>${on?'<button class="btn pri" data-act="driveSync">Sync now</button><button class="btn" data-act="driveOff">Disconnect</button>':'<button class="btn pri" data-act="driveConnect">Connect Google Drive</button>'}</div>`+(on?view().replace('Your data lives only in this browser.','Your data is in this browser and in your Google Drive.'):view());
+  };
+
+  window.addEventListener('online',sync);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+  window.addEventListener('beforeunload',e=>{if(cfg()?.dirty){e.preventDefault();e.returnValue=''}});
+  status(cfg()?'syncing…':'');render();sync();
+});
+</script>
+
+<script>
+'use strict';
+/* ================= constants ================= */
+const KEY='hb_data_v1';
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const BN_MONTHS=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+const BN_DAYS=['রবি','সোম','মঙ্গল','বুধ','বৃহস্পতি','শুক্র','শনি'];
+const EN_DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAILY={transport:'Transport',food:'Food',other:'Other/Purchase'};
+const DEF_MARKET=['সবজি/ফল','মাছ','মাংস','চাল','মুদি','','',''];
+const DEF_ACC=['bKash','Nagad','PathaoPay','DBBL','Rupali','IFIC','AB Bank','Sonali'];
+const METHODS=['Cash','bKash','Nagad','PathaoPay','Bank','Card'];
+const CURS={BDT:'৳',USD:'$',INR:'₹',NPR:'रू',EUR:'€'};
+const LEDGER=[['salary','Salary / Other'],['freelance','Freelance'],['home','Home'],['personal','Personal'],['marriage','Marriage'],['medical','Medical'],['son','Abhiraj (Son)'],['electric','Electric Recharge']];
+const VIEWS=[['overview','Executive Overview','layout-dashboard'],['daily','Daily Expenditure','receipt'],['market','Monthly Market List','shopping-basket'],['budget','Cost-Income','wallet'],['annual','Annual Summary','calendar-range'],['events','Events & Tours','map'],['data','Import & Backup','database']];
+
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayISO=()=>iso(new Date());
+const dim=k=>new Date(+k.slice(0,4),+k.slice(5,7),0).getDate();
+const weekday=s=>new Date(s+'T00:00:00').getDay();
+const shiftKey=(k,n)=>{const d=new Date(+k.slice(0,4),+k.slice(5,7)-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
+const keyLabel=k=>`${MONTHS[+k.slice(5,7)-1]} ${k.slice(0,4)}`;
+const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+const toSerial=s=>{const [y,m,d]=s.split('-').map(Number);return (Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5};
+const fromSerial=n=>new Date(Date.UTC(1899,11,30)+Math.floor(n)*864e5).toISOString().slice(0,10);
+
+/* Safe arithmetic, so "690+1280" works as it does in the spreadsheet.
+   Returns null for blank and NaN for invalid input. */
+function ev(x){
+  if(x===null||x===undefined)return null;
+  const s=String(x).replace(/[,\s৳]/g,'').replace(/^=/,'').replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c));
+  if(s==='')return null;
+  const t=s.match(/\d*\.?\d+|[+\-*/()]/g);
+  if(!t||t.join('')!==s)return NaN;
+  let i=0;
+  const expr=()=>{let v=term();while(t[i]==='+'||t[i]==='-'){const o=t[i++],b=term();v=o==='+'?v+b:v-b}return v};
+  const term=()=>{let v=fac();while(t[i]==='*'||t[i]==='/'){const o=t[i++],b=fac();v=o==='*'?v*b:v/b}return v};
+  const fac=()=>{const c=t[i++];if(c==='-')return -fac();if(c==='+')return fac();if(c==='('){const v=expr();return t[i++]===')'?v:NaN}return c!==undefined&&/\d/.test(c)?parseFloat(c):NaN};
+  const v=expr();
+  return i===t.length&&isFinite(v)?r2(v):NaN;
+}
+const nz=x=>{const v=ev(x);return v===null||isNaN(v)?0:v};
+const has=x=>{const v=ev(x);return v!==null&&!isNaN(v)};
+const sum=a=>r2(a.reduce((s,v)=>s+(v||0),0));
+const clean=x=>String(x??'').trim().replace(/^=/,'');
+
+function fmtN(n){return new Intl.NumberFormat('en-IN',{maximumFractionDigits:2}).format(n)}
+function money(n){if(n===null||n===undefined||isNaN(n))return '—';return (n<0?'−':'')+CURS[S.settings.currency]+fmtN(Math.abs(n))}
+const pct=v=>v===null?'—':(v*100).toFixed(1)+'%';
+
+/* ================= state ================= */
+function blank(){return{v:1,settings:{theme:'light',currency:'BDT',marketCats:[...DEF_MARKET],accounts:[...DEF_ACC]},months:{},events:{running:[],past:[]}}}
+function blankMonth(){return{ledger:{},daily:[],market:[],dn:{},mn:{},budgets:{},accounts:{},nsave:'',freelance:''}}
+function normalize(o){
+  if(!o||typeof o!=='object'||typeof o.months!=='object'||!o.months)throw new Error('Not a budget backup file');
+  const b=blank();
+  const out={v:1,settings:{...b.settings,...o.settings},months:{},events:{running:o.events?.running||[],past:o.events?.past||[]}};
+  if(!CURS[out.settings.currency])out.settings.currency='BDT';
+  for(const [k,m] of Object.entries(o.months))if(/^\d{4}-(0[1-9]|1[0-2])$/.test(k))out.months[k]={...blankMonth(),...m};
+  return out;
+}
+function load(){
+  const raw=localStorage.getItem(KEY);
+  if(!raw)return blank();
+  try{return normalize(JSON.parse(raw))}
+  catch(e){localStorage.setItem(KEY+'_unreadable',raw);setTimeout(()=>toast('Saved data could not be read. A copy was kept in storage.','err'),300);return blank()}
+}
+let S=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save: browser storage is full or blocked. Download a JSON backup now.','err')}}
+window.addEventListener('storage',e=>{if(e.key===KEY){S=load();render()}});
+
+const UI={view:'overview',key:todayISO().slice(0,7),dCat:'food',mCat:0,dMode:'list',mMode:'list',method:'Cash',date:'',mdate:''};
+const M=(k=UI.key)=>S.months[k]||blankMonth();
+const MW=(k=UI.key)=>S.months[k]||(S.months[k]=blankMonth());
+const cats=()=>S.settings.marketCats.map((n,i)=>({i,n})).filter(c=>c.n);
+const catName=i=>S.settings.marketCats[i]||('Category '+(i+1));
+const defDate=(k=UI.key)=>todayISO().startsWith(k)?todayISO():k+'-01';
+
+/* ================= calculations (mirror the workbooks) ================= */
+/* Cost-Income: blank stays blank, exactly like the IF(COUNT(...)=0,"",...) formulas */
+/* One freelance figure per month, edited from both Daily Expenditure and Cost-Income. The Cost-Income value wins; months that only have the daily one keep it. */
+const freelanceOf=m=>m.ledger?.freelance??m.freelance??'';
+function ledger(m){
+  const l={...m.ledger,freelance:freelanceOf(m)},v=k=>has(l[k])?ev(l[k]):null;
+  const o={};LEDGER.forEach(([k])=>o[k]=v(k));
+  const any=(...k)=>k.some(x=>o[x]!==null);
+  o.income=any('salary','freelance')?sum([o.salary,o.freelance]):null;
+  o.cost=any('home','personal')?sum([o.home,o.personal]):null;
+  o.savings=any('salary','freelance','home','personal')?r2((o.income||0)-(o.cost||0)):null;
+  return o;
+}
+function yearLedger(y){
+  const rows=MONTHS.map((_,i)=>ledger(M(`${y}-${pad(i+1)}`)));
+  const tot={},avg={};
+  [...LEDGER.map(x=>x[0]),'income','cost','savings'].forEach(k=>{const a=rows.map(r=>r[k]).filter(v=>v!==null);tot[k]=sum(a);avg[k]=a.length?tot[k]/a.length:0});
+  return{rows,tot,avg,rate:tot.income?tot.savings/tot.income:null};
+}
+const dailyTotal=(m,f)=>sum(m.daily.filter(e=>!f||f(e)).map(e=>nz(e.amt)));
+const marketTotal=(m,f)=>sum(m.market.filter(e=>!f||f(e)).map(e=>nz(e.amt)));
+const byDay=(list)=>{const o={};list.forEach(e=>{if(e.date&&nz(e.amt))o[e.date]=r2((o[e.date]||0)+nz(e.amt))});return o};
+const accTotal=m=>sum(S.settings.accounts.map(a=>nz(m.accounts[a])));
+const hasAcc=m=>S.settings.accounts.some(a=>has(m.accounts[a]));
+const budgetKeys=()=>[...cats().map(c=>({k:'m'+c.i,n:c.n,g:'Market',spent:m=>marketTotal(m,e=>+e.cat===c.i)})),
+  ...Object.entries(DAILY).map(([id,n])=>({k:'d_'+id,n,g:'Daily',spent:m=>dailyTotal(m,e=>e.cat===id)}))];
+const ledgerBudgets=()=>[{k:'l_home',n:'Home',g:'Ledger',spent:m=>ledger(m).home||0},{k:'l_personal',n:'Personal',g:'Ledger',spent:m=>ledger(m).personal||0}];
+function totals(k){
+  const m=M(k),market=marketTotal(m),daily=dailyTotal(m),spent=r2(market+daily);
+  const bk=budgetKeys(),set=bk.filter(b=>has(m.budgets[b.k]));
+  const budget=set.length?sum(set.map(b=>ev(m.budgets[b.k]))):null;
+  const L=ledger(m);
+  const base=budget!==null?budget:L.income;
+  return{market,daily,spent,budget,L,net:base===null?null:r2(base-spent),basis:budget!==null?'Budget − Total Spent':L.income!==null?'Total Income − Total Spent (no budget set)':'Set a budget or income'};
+}
+const status=p=>p>1?['var(--bad)','Over budget','triangle-alert']:p>=.8?['var(--warn)','80%+ used','circle-alert']:['var(--good)','On track','circle-check'];
+const marketYear=y=>{const months=MONTHS.map((_,i)=>{const m=M(`${y}-${pad(i+1)}`);const c=S.settings.marketCats.map((_,j)=>marketTotal(m,e=>+e.cat===j));return{c,total:marketTotal(m),daily:dailyTotal(m),budget:totals(`${y}-${pad(i+1)}`).budget}});
+  const c=S.settings.marketCats.map((_,j)=>sum(months.map(x=>x.c[j])));const pos=months.filter(x=>x.total>0);
+  return{months,c,total:sum(months.map(x=>x.total)),daily:sum(months.map(x=>x.daily)),budget:sum(months.map(x=>x.budget)),avg:pos.length?sum(pos.map(x=>x.total))/pos.length:0}};
+const dataYears=()=>[...new Set([...Object.keys(S.months).map(k=>+k.slice(0,4)),+UI.key.slice(0,4)])].sort();
+
+/* ================= UI helpers ================= */
+function icons(){window.lucide&&lucide.createIcons()}
+function toast(msg,type,undo){
+  const d=document.createElement('div');d.className='toast'+(type==='err'?' err':'');
+  d.innerHTML=`<span>${esc(msg)}</span>`;
+  if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{undo();d.remove()};d.append(b)}
+  $('#toasts').append(d);setTimeout(()=>d.remove(),undo?9000:4500);
+}
+const snapshot=()=>{const s=JSON.stringify(S);return()=>{S=normalize(JSON.parse(s));save();applyTheme();render();toast('Undone')}};
+function ask(html,ok='Confirm'){
+  return new Promise(res=>{const d=$('#dlg');
+    d.innerHTML=`<form method="dialog">${html}<div class="flex justify-end gap-2 mt-4"><button class="btn" value="no">Cancel</button><button class="btn pri" value="ok">${esc(ok)}</button></div></form>`;
+    d.returnValue='';d.onclose=()=>res(d.returnValue==='ok');d.showModal();});
+}
+const kpi=(label,value,sub='',cls='')=>`<div class="card"><div class="kl">${label}</div><div class="kpi ${cls}">${value}</div>${sub?`<div class="text-xs mut mt-1">${sub}</div>`:''}</div>`;
+const signCls=v=>v!==null&&v<0?'neg':'';
+const inp=(k,val,extra='')=>`<input data-k="${k}" value="${esc(val)}" ${extra}>`;
+const amtInp=(k,val,label)=>inp(k,val??'',`inputmode="text" style="text-align:right;min-width:74px" aria-label="${esc(label)}"`);
+const opts=(list,sel)=>list.map(([v,n])=>`<option value="${esc(v)}" ${String(v)===String(sel)?'selected':''}>${esc(n)}</option>`).join('');
+const methodOpts=sel=>opts([['','—'],...[...new Set([...METHODS,sel||'Cash'])].map(x=>[x,x])],sel);
+const delBtn=(act,id)=>`<button class="btn sm" data-act="${act}" data-id="${id}" aria-label="Delete"><i data-lucide="trash-2"></i></button>`;
+/* ================= views ================= */
+const V={};
+V.overview=()=>{
+  const m=M(),t=totals(UI.key),L=t.L,p=totals(shiftKey(UI.key,-1));
+  const empty=!Object.keys(S.months).length;
+  return `${empty?`<div class="card mb-4 flex flex-wrap gap-3 items-center"><div class="flex-1 min-w-[220px]"><b>Start with your spreadsheets.</b><div class="mut">Import your three workbooks, or explore with made-up sample data. Everything stays in this browser.</div></div><button class="btn pri" data-act="import"><i data-lucide="upload"></i>Import Excel / CSV</button><button class="btn" data-act="sample">Load Sample Data</button></div>`:''}
+  <h2>Spent this month</h2>
+  <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+   ${kpi('Medical',money(L.medical||0),`Previous month ${money(p.L.medical||0)}`)}
+   ${kpi('Marriage',money(L.marriage||0),`Previous month ${money(p.L.marriage||0)}`)}
+   ${kpi('Abhiraj (Son)',money(L.son||0),`Previous month ${money(p.L.son||0)}`)}
+   ${kpi('Market Cost',money(t.market),`Previous month ${money(p.market)}`)}
+   ${kpi('Daily Expenditure',money(t.daily),`Previous month ${money(p.daily)}`)}
+   ${kpi('Market + Daily',money(t.spent),t.budget===null?'No budget set':`Budget ${money(t.budget)}`,t.budget!==null&&t.spent>t.budget?'neg':'')}
+  </div>
+  <h2 class="sec">Income &amp; savings</h2>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+   ${kpi('Total Income',money(L.income),'Salary / Other + Freelance')}
+   ${kpi('Total Cost',money(L.cost),'Home + Personal')}
+   ${kpi('Savings',money(L.savings),L.income?`${pct(L.savings/L.income)} of income`:'Total Income − Total Cost',signCls(L.savings))}
+   ${kpi('Money in Accounts',hasAcc(m)?money(accTotal(m)):'—',has(m.nsave)?`nSave $${fmtN(ev(m.nsave))} (USD)`:'')}
+  </div>`;
+};
+
+function pills(list,sel,act){return `<div class="flex flex-wrap gap-2" role="group" aria-label="Category">${list.map(([v,n])=>`<button type="button" class="pill ${String(v)===String(sel)?'on':''}" aria-pressed="${String(v)===String(sel)}" data-act="${act}" data-id="${v}">${esc(n)}</button>`).join('')}</div>`}
+const modeTabs=(mode,act)=>`<div class="flex gap-2"><button class="pill ${mode==='list'?'on':''}" data-act="${act}" data-id="list">Entries</button><button class="pill ${mode==='grid'?'on':''}" data-act="${act}" data-id="grid">Day sheet</button></div>`;
+
+/* Spreadsheet-style grid: one row per day, one column per category */
+function grid(kind){
+  const m=M(),isD=kind==='d',list=isD?m.daily:m.market;
+  const cols=isD?Object.entries(DAILY):cats().map(c=>[c.i,c.n]);
+  const notes=isD?m.dn:m.mn;
+  let rows='';
+  for(let d=1;d<=dim(UI.key);d++){
+    const date=`${UI.key}-${pad(d)}`,wd=weekday(date);
+    let tot=0,any=false;
+    const cells=cols.map(([c,n])=>{const es=list.filter(e=>e.date===date&&String(e.cat)===String(c)&&clean(e.amt)!=='');
+      const val=es.length===1?es[0].amt:es.map(e=>e.amt).join('+');
+      const v=sum(es.map(e=>nz(e.amt)));tot+=v;if(v)any=true;
+      return `<td>${amtInp(`grid|${kind}|${date}|${c}`,val,n+' '+date)}</td>`}).join('');
+    rows+=`<tr class="${date===todayISO()?'now':wd>=5?'wk':''}"><td>${pad(d)} <span class="mut">${isD?EN_DAYS[wd]:BN_DAYS[wd]}</span></td>${cells}<td class="r num"><b>${any?money(r2(tot)):''}</b></td><td>${inp(`dnote|${kind}|${date}`,notes[date]||'','style="min-width:120px" aria-label="Note"')}</td></tr>`;
+  }
+  const foot=cols.map(([c])=>`<td class="r num">${money(sum(list.filter(e=>String(e.cat)===String(c)).map(e=>nz(e.amt))))}</td>`).join('');
+  return `<div class="tw"><table class="t"><thead><tr><th>Date</th>${cols.map(([,n])=>`<th class="r">${esc(n)}</th>`).join('')}<th class="r">Total</th><th>Note</th></tr></thead><tbody>${rows}<tr class="tot"><td>TOTAL</td>${foot}<td class="r num">${money(isD?dailyTotal(m):marketTotal(m))}</td><td></td></tr></tbody></table></div><div class="text-xs mut mt-2">Type sums like 690+1280, as in your spreadsheet. Friday and Saturday rows are shaded.</div>`;
+}
+
+/* One editable balance with its own add / subtract box */
+const acct=(label,field,val)=>`<div class="acct"><div class="kl">${esc(label)}</div>
+  <input class="bal" data-k="${esc(field)}" value="${esc(val??'')}" placeholder="0" aria-label="${esc(label)} balance">
+  <div class="adj"><input data-k="adj|${esc(field)}" placeholder="Amount" aria-label="Amount to add to or subtract from ${esc(label)}">
+  <button type="button" class="btn sm sub" data-act="adjSub" data-id="${esc(field)}" aria-label="Subtract from ${esc(label)}">−</button>
+  <button type="button" class="btn sm add" data-act="adjAdd" data-id="${esc(field)}" aria-label="Add to ${esc(label)}">+</button></div></div>`;
+
+/* sign: 1 adds, -1 subtracts, 0 (Enter key) follows the sign that was typed */
+function adjust(field,sign){
+  const box=document.querySelector(`[data-k="${CSS.escape('adj|'+field)}"]`);if(!box)return;
+  const v=ev(box.value);
+  if(v===null||isNaN(v)){toast('Type an amount first, e.g. 500 or 200+50','err');box.focus();return}
+  const undo=snapshot(),m=MW(),name=field.startsWith('acc|')?field.slice(4):'';
+  const old=nz(name?m.accounts[name]:field==='nsave'?m.nsave:freelanceOf(m));
+  const next=r2(old+(sign?sign*Math.abs(v):v)),val=String(next);
+  if(name)m.accounts[name]=val;else if(field==='nsave')m.nsave=val;else m.freelance=m.ledger.freelance=val;
+  const show=n=>field==='nsave'?(n<0?'−':'')+'$'+fmtN(Math.abs(n)):money(n);
+  save();box.value='';render();
+  toast(`${name||(field==='nsave'?'nSave':'Freelance Income')}: ${show(old)} → ${show(next)}`,'',undo);
+}
+
+V.daily=()=>{
+  const m=M(),days=Object.keys(byDay(m.daily)).length,tot=dailyTotal(m);
+  const rows=[...m.daily].sort((a,b)=>b.date.localeCompare(a.date)).map(e=>`<tr>
+    <td>${inp(`d|${e.id}|date`,e.date,'type="date"')}</td>
+    <td style="min-width:170px">${inp(`d|${e.id}|note`,e.note||'',`placeholder="${esc(m.dn[e.date]||'Description')}" aria-label="Description"`)}</td>
+    <td><select data-k="d|${e.id}|cat">${opts(Object.entries(DAILY),e.cat)}</select></td>
+    <td><select data-k="d|${e.id}|method">${methodOpts(e.method)}</select></td>
+    <td>${amtInp(`d|${e.id}|amt`,e.amt,'Amount')}</td><td>${delBtn('delD',e.id)}</td></tr>`).join('');
+  return `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    ${kpi('Total Spent',money(tot),'Transport + Food + Other/Purchase')}
+    ${kpi('Average per Spending Day',money(days?r2(tot/days):0),`${days} spending day${days===1?'':'s'}`)}
+    ${kpi('Money in Accounts (BDT)',money(accTotal(m)))}
+    ${kpi('Today',money(dailyTotal(M(todayISO().slice(0,7)),e=>e.date===todayISO())),todayISO())}
+  </div>
+  <form class="card mt-3" id="fDaily" autocomplete="off">
+    <h2>Quick entry <span class="mut font-normal">— type and press Enter</span></h2>
+    ${pills(Object.entries(DAILY),UI.dCat,'dCat')}
+    <div class="grid grid-cols-2 md:grid-cols-6 gap-2 mt-3">
+      <input name="amt" data-k="q|amt" placeholder="Amount (e.g. 120+40)" style="font-size:20px;font-weight:600" class="col-span-2 md:col-span-1" aria-label="Amount" required>
+      <input name="note" data-k="q|note" placeholder="Item / description" class="col-span-2" aria-label="Description">
+      <select name="method" data-k="q|method" aria-label="Payment method">${methodOpts(UI.method)}</select>
+      <input name="date" data-k="q|date" type="date" value="${UI.date||defDate()}" aria-label="Date" required>
+      <button class="btn pri col-span-2 md:col-span-1"><i data-lucide="plus"></i>Add expense</button>
+    </div>
+  </form>
+  <section class="card mt-3">
+    <div class="flex justify-between items-end flex-wrap gap-3 mb-4">
+      <div><h2>Current Account Status</h2><div class="mut text-xs">Edit a balance directly, or type an amount and press + to add or − to subtract.</div></div>
+      <div class="text-right"><div class="kl">Total (BDT)</div><div class="kpi num">${money(accTotal(m))}</div></div>
+    </div>
+    <div class="accts">${S.settings.accounts.map(a=>acct(a,'acc|'+a,m.accounts[a])).join('')}</div>
+    <div class="eyebrow mt-4 mb-2">Not counted in the total</div>
+    <div class="accts">${acct('nSave (USD)','nsave',m.nsave)}${acct('Freelance Income','freelance',freelanceOf(m))}</div>
+  </section>
+  <div class="card mt-3"><div class="flex justify-between flex-wrap gap-2 mb-2"><h2>Daily Expenses</h2>${modeTabs(UI.dMode,'dMode')}</div>
+    ${UI.dMode==='grid'?grid('d'):rows?`<div class="tw"><table class="t"><thead><tr><th>Date</th><th>Item / description</th><th>Category</th><th>Payment</th><th class="r">Amount</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="mut py-6 text-center">No expenses this month yet.</div>'}
+  </div>`;
+};
+
+V.market=()=>{
+  const m=M(),y=+UI.key.slice(0,4),Y=marketYear(y);
+  const planned=m.market.filter(e=>clean(e.amt)==='');
+  const rows=[...m.market].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.cat-b.cat).map(e=>`<tr>
+    <td>${inp(`m|${e.id}|date`,e.date||'','type="date" aria-label="Date"')}</td>
+    <td style="min-width:150px">${inp(`m|${e.id}|name`,e.name||'','placeholder="Item" aria-label="Item"')}</td>
+    <td><select data-k="m|${e.id}|cat">${opts(cats().map(c=>[c.i,c.n]),e.cat)}</select></td>
+    <td style="width:60px">${inp(`m|${e.id}|qty`,e.qty||'','aria-label="Quantity" style="min-width:48px"')}</td>
+    <td style="width:60px">${inp(`m|${e.id}|unit`,e.unit||'','aria-label="Unit" style="min-width:48px"')}</td>
+    <td>${amtInp(`m|${e.id}|est`,e.est,'Estimated price')}</td>
+    <td>${amtInp(`m|${e.id}|amt`,e.amt,'Actual price')}</td>
+    <td><select data-k="m|${e.id}|method">${methodOpts(e.method)}</select></td>
+    <td><input type="checkbox" data-k="m|${e.id}|rec" ${e.rec?'checked':''} aria-label="Repeat every month" style="width:auto"></td>
+    <td>${delBtn('delM',e.id)}</td></tr>`).join('');
+  return `<div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+    ${kpi('এই মাসের খরচ · Selected month',money(marketTotal(m)))}
+    ${kpi('গত মাসের খরচ · Previous month',money(marketTotal(M(shiftKey(UI.key,-1)))))}
+    ${kpi(`এই বছরের খরচ · ${y}`,money(Y.total))}
+    ${kpi('মাসিক গড় · Monthly average',money(r2(Y.avg)),'Months with spending only')}
+    ${kpi('Still to buy (estimate)',money(sum(planned.map(e=>nz(e.est)))),`${planned.length} item${planned.length===1?'':'s'}`)}
+  </div>
+  <form class="card mt-3" id="fMarket" autocomplete="off">
+    <h2>Quick add <span class="mut font-normal">— leave Actual empty to put it on the shopping list</span></h2>
+    ${pills(cats().map(c=>[c.i,c.n]),UI.mCat,'mCat')}
+    <div class="grid grid-cols-2 md:grid-cols-8 gap-2 mt-3">
+      <input name="name" data-k="q|name" placeholder="Item (optional)" class="col-span-2" aria-label="Item">
+      <input name="qty" data-k="q|qty" placeholder="Qty" aria-label="Quantity">
+      <input name="unit" data-k="q|unit" placeholder="Unit (kg)" aria-label="Unit">
+      <input name="est" data-k="q|est" placeholder="Estimated ৳" aria-label="Estimated price">
+      <input name="amt" data-k="q|amt" placeholder="Actual ৳" style="font-weight:600" aria-label="Actual price">
+      <input name="date" data-k="q|date" type="date" value="${UI.mdate||defDate()}" aria-label="Date">
+      <button class="btn pri"><i data-lucide="plus"></i>Add</button>
+    </div>
+    <label class="flex items-center gap-2 mt-2 mut"><input type="checkbox" name="rec" data-k="q|rec"> Repeat every month (copied by Setup Next Month)</label>
+  </form>
+  <div class="card mt-3"><div class="flex justify-between flex-wrap gap-2 mb-2"><h2>Monthly Market List</h2>${modeTabs(UI.mMode,'mMode')}</div>
+    ${UI.mMode==='grid'?grid('m'):rows?`<div class="tw"><table class="t"><thead><tr><th>Date</th><th>Item</th><th>Category</th><th>Qty</th><th>Unit</th><th class="r">Estimated</th><th class="r">Actual</th><th>Payment</th><th>Repeat</th><th></th></tr></thead><tbody>${rows}<tr class="tot"><td colspan="5">মোট · Total</td><td class="r num">${money(sum(m.market.map(e=>nz(e.est))))}</td><td class="r num">${money(marketTotal(m))}</td><td colspan="3"></td></tr></tbody></table></div>`:'<div class="mut py-6 text-center">No market items this month yet.</div>'}
+  </div>
+  <div class="card mt-3"><h2>Category subtotals</h2><div class="grid grid-cols-2 md:grid-cols-5 gap-3">${cats().map(c=>`<div><div class="kl">${esc(c.n)}</div><div class="text-lg font-semibold num">${money(marketTotal(m,e=>+e.cat===c.i))}</div></div>`).join('')}</div></div>
+  <div class="card mt-3"><h2>নতুন খাতের নাম · Extra categories (slots 6–8)</h2><div class="grid md:grid-cols-3 gap-2">${[5,6,7].map(i=>inp('cat|'+i,S.settings.marketCats[i],`placeholder="Category ${i+1} name" aria-label="Extra category ${i+1}"`)).join('')}</div></div>`;
+};
+
+V.budget=()=>{
+  const m=M(),L=ledger(m),l={...m.ledger,freelance:freelanceOf(m)};
+  const block=(title,list)=>{
+    let tb=0,ts=0,any=false;
+    const rows=list.map(b=>{const s=b.spent(m),lim=has(m.budgets[b.k])?ev(m.budgets[b.k]):null,p=lim?s/lim:(lim===0&&s?Infinity:null),st=p===null?null:status(p);
+      if(lim!==null){tb+=lim;any=true}ts+=s;
+      return `<tr><td>${esc(b.n)}</td><td style="width:130px">${amtInp('b|'+b.k,m.budgets[b.k],b.n+' budget')}</td><td class="r num">${money(s)}</td><td class="r num ${lim!==null&&lim-s<0?'neg':''}">${lim===null?'—':money(r2(lim-s))}</td>
+      <td style="min-width:120px">${st?`<div class="bar"><i style="width:${Math.min(p,1)*100}%;background:${st[0]}"></i></div><div class="text-xs" style="color:${st[0]}">${isFinite(p)?Math.round(p*100)+'% · ':''}${st[1]}</div>`:'<span class="mut">—</span>'}</td></tr>`}).join('');
+    return `<div class="card mt-3"><h2>${title}</h2><div class="tw"><table class="t"><thead><tr><th>Category</th><th class="r">Budgeted</th><th class="r">Spent</th><th class="r">Variance</th><th>% Used</th></tr></thead><tbody>${rows}<tr class="tot"><td>Total</td><td class="r num">${any?money(r2(tb)):'—'}</td><td class="r num">${money(r2(ts))}</td><td class="r num">${any?money(r2(tb-ts)):'—'}</td><td>${any&&tb?Math.round(ts/tb*100)+'%':''}</td></tr></tbody></table></div></div>`;
+  };
+  const f=(k,n)=>`<label class="block"><span class="kl">${n}</span>${amtInp('l|'+k,l[k],n).replace('<input ','<input class="w-full" ')}</label>`;
+  return `<div class="card"><h2>Income, Cost &amp; Savings — ${keyLabel(UI.key)}</h2>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${f('salary','Salary / Other')}${f('freelance','Freelance')}${f('home','Home')}${f('personal','Personal')}</div>
+    <div class="grid grid-cols-3 gap-3 mt-3">${[['Total Income',L.income],['Total Cost',L.cost],['Savings',L.savings]].map(([n,v])=>`<div><div class="kl">${n}</div><div class="kpi ${signCls(v)}">${money(v)}</div></div>`).join('')}</div>
+    <div class="mut text-xs mt-2">From your logs this month: Market ${money(marketTotal(m))} · Daily ${money(dailyTotal(m))}. As in your workbook, these are not added to Home or Personal automatically.</div>
+    <h2 class="mt-4">Tracked separately <span class="mut font-normal">(not subtracted from Savings)</span></h2>
+    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">${f('marriage','Marriage')}${f('medical','Medical')}${f('son','Abhiraj (Son)')}</div>
+    <h2 class="mt-4">House bills &amp; note</h2>
+    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3"><label class="block"><span class="kl">Rent Paid (বাসা ভাড়া) — date</span>${inp('l|rent',l.rent||'','type="date" class="w-full"')}</label>${f('electric','Electric Recharge')}<label class="block"><span class="kl">Note</span>${inp('l|note',l.note||'','class="w-full"')}</label></div>
+  </div>
+  ${block('Market budgets',budgetKeys().filter(b=>b.g==='Market'))}
+  ${block('Daily expenditure budgets',budgetKeys().filter(b=>b.g==='Daily'))}
+  ${block('Home &amp; Personal limits (compared with the ledger above)',ledgerBudgets())}`;
+};
+
+V.annual=()=>{
+  const y=+UI.key.slice(0,4),A=yearLedger(y),B=marketYear(y);
+  const cols=['salary','freelance','income','home','personal','cost','savings','marriage','medical','son','electric'];
+  const heads=['Salary / Other','Freelance','Total Income','Home','Personal','Total Cost','Savings','Marriage','Medical','Abhiraj (Son)','Electric Recharge'];
+  const cell=(v,k)=>`<td class="r num ${k==='savings'&&v<0?'neg':''}">${v===null?'':money(r2(v))}</td>`;
+  const all=dataYears().map(x=>({y:x,...yearLedger(x)}));
+  const g=k=>sum(all.map(a=>a.tot[k]));
+  const mc=cats();
+  return `<div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+    ${kpi(`Income ${y}`,money(A.tot.income))}${kpi('Budget (limits set)',money(B.budget||null))}${kpi('Market Cost',money(B.total))}${kpi('Daily Spend',money(B.daily))}${kpi('Annual Savings',money(A.tot.savings),A.rate===null?'':pct(A.rate)+' savings rate',signCls(A.tot.savings))}
+  </div>
+  <div class="card mt-3"><h2>Income, cost and savings by month — ${y}</h2><div class="chart"><canvas id="cYear"></canvas></div></div>
+  <div class="card mt-3"><h2>${y} · Income, Cost &amp; Savings (TK)</h2><div class="tw"><table class="t"><thead><tr><th>Month</th>${heads.map(h=>`<th class="r">${h}</th>`).join('')}</tr></thead><tbody>
+    ${A.rows.map((r,i)=>`<tr><td><a href="#" data-act="goto" data-id="${y}-${pad(i+1)}" class="underline">${MONTHS[i]}</a></td>${cols.map(k=>cell(r[k],k)).join('')}</tr>`).join('')}
+    <tr class="tot"><td>Year Total</td>${cols.map(k=>cell(A.tot[k],k)).join('')}</tr><tr class="tot"><td>Monthly Average</td>${cols.map(k=>cell(A.avg[k],k)).join('')}</tr></tbody></table></div></div>
+  <div class="card mt-3"><h2>All years</h2><div class="tw"><table class="t"><thead><tr><th>Year</th>${['Salary / Other','Freelance','Total Income','Total Cost','Savings','Savings Rate','Marriage','Medical','Abhiraj (Son)'].map(h=>`<th class="r">${h}</th>`).join('')}</tr></thead><tbody>
+    ${all.map(a=>`<tr class="${a.y===y?'now':''}"><td>${a.y}</td>${['salary','freelance','income','cost','savings'].map(k=>cell(a.tot[k],k)).join('')}<td class="r">${a.rate===null?'-':pct(a.rate)}</td>${['marriage','medical','son'].map(k=>cell(a.tot[k],k)).join('')}</tr>`).join('')}
+    <tr class="tot"><td>Total</td>${['salary','freelance','income','cost','savings'].map(k=>cell(g(k),k)).join('')}<td class="r">${g('income')?pct(g('savings')/g('income')):'-'}</td>${['marriage','medical','son'].map(k=>cell(g(k),k)).join('')}</tr></tbody></table></div></div>
+  <div class="card mt-3"><h2>${y} · দৈনিক বাজার খরচ — Market and daily spend</h2><div class="tw"><table class="t"><thead><tr><th>Month</th>${mc.map(c=>`<th class="r">${esc(c.n)}</th>`).join('')}<th class="r">মোট</th><th class="r">Daily Expenditure</th></tr></thead><tbody>
+    ${B.months.map((x,i)=>`<tr><td>${MONTHS[i]}</td>${mc.map(c=>`<td class="r num">${money(x.c[c.i])}</td>`).join('')}<td class="r num"><b>${money(x.total)}</b></td><td class="r num">${money(x.daily)}</td></tr>`).join('')}
+    <tr class="tot"><td>বার্ষিক মোট</td>${mc.map(c=>`<td class="r num">${money(B.c[c.i])}</td>`).join('')}<td class="r num">${money(B.total)}</td><td class="r num">${money(B.daily)}</td></tr></tbody></table></div></div>
+  <div class="card mt-3"><h2>বছরভিত্তিক সারাংশ — Market summary by year</h2><div class="tw"><table class="t"><thead><tr><th>সাল</th>${mc.map(c=>`<th class="r">${esc(c.n)}</th>`).join('')}<th class="r">মোট</th></tr></thead><tbody>
+    ${(()=>{const ys=dataYears().map(x=>[x,marketYear(x)]);return ys.map(([x,d])=>`<tr><td>${x}</td>${mc.map(c=>`<td class="r num">${money(d.c[c.i])}</td>`).join('')}<td class="r num"><b>${money(d.total)}</b></td></tr>`).join('')+`<tr class="tot"><td>সর্বমোট</td>${mc.map(c=>`<td class="r num">${money(sum(ys.map(z=>z[1].c[c.i])))}</td>`).join('')}<td class="r num">${money(sum(ys.map(z=>z[1].total)))}</td></tr>`})()}</tbody></table></div></div>`;
+};
+
+function eventTotals(){
+  const E=S.events,run={TK:0,NPR:0,INR:0};
+  const running=E.running.map(e=>{const t=sum(e.amounts.map(nz));run[e.currency]=r2((run[e.currency]||0)+t);return t});
+  const past={TK:sum(E.past.map(p=>nz(p.tk))),NPR:sum(E.past.map(p=>nz(p.npr))),INR:sum(E.past.map(p=>nz(p.inr)))};
+  return{running,run,past,all:{TK:r2(run.TK+past.TK),NPR:r2(run.NPR+past.NPR),INR:r2(run.INR+past.INR)}};
+}
+V.events=()=>{
+  const T=eventTotals(),E=S.events,tk=n=>n?fmtN(n):'0';
+  return `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    ${kpi('Running &amp; New (TK)',money(T.run.TK))}${kpi('Past Events (TK)',money(T.past.TK))}${kpi('All Events (TK)',money(T.all.TK))}${kpi('All Events, other currencies',`<span class="text-lg">NPR ${tk(T.all.NPR)}<br>INR ${tk(T.all.INR)}</span>`)}
+  </div>
+  <div class="flex justify-between items-center mt-4 mb-2"><h2 class="!mb-0">Running &amp; New Events</h2><button class="btn pri" data-act="addEvent"><i data-lucide="plus"></i>New event</button></div>
+  <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-3">${E.running.map((e,i)=>`<div class="card">
+     <div class="flex gap-2">${inp(`ev|${e.id}|name`,e.name,'placeholder="Event name" class="flex-1" aria-label="Event name"')}<select data-k="ev|${e.id}|currency">${opts([['TK','TK'],['NPR','NPR'],['INR','INR']],e.currency)}</select>${delBtn('delEvent',e.id)}</div>
+     <div class="kpi mt-2">${fmtN(T.running[i])} <span class="text-sm mut">${e.currency}</span></div>
+     <div class="flex flex-wrap gap-2 mt-2">${e.amounts.map((a,j)=>`<button class="pill" title="Remove this cost" data-act="delAmt" data-id="${e.id}|${j}">${esc(a)} ×</button>`).join('')}</div>
+     <form class="fAmt flex gap-2 mt-2" data-id="${e.id}"><input name="amt" data-k="ea|${e.id}" placeholder="Add cost, press Enter" class="flex-1" aria-label="Add cost"><button class="btn">Add</button></form></div>`).join('')||'<div class="card mut">No running events.</div>'}</div>
+  <div class="card mt-3"><div class="flex justify-between"><h2>Past Events Summary</h2><button class="btn sm" data-act="addPast">Add row</button></div><div class="tw"><table class="t"><thead><tr><th>Event</th><th class="r">Total (TK)</th><th class="r">NPR</th><th class="r">INR</th><th></th></tr></thead><tbody>
+    ${E.past.map(p=>`<tr><td>${inp(`pa|${p.id}|name`,p.name,'aria-label="Event"')}</td><td>${amtInp(`pa|${p.id}|tk`,p.tk,'TK')}</td><td>${amtInp(`pa|${p.id}|npr`,p.npr,'NPR')}</td><td>${amtInp(`pa|${p.id}|inr`,p.inr,'INR')}</td><td>${delBtn('delPast',p.id)}</td></tr>`).join('')}
+    <tr class="tot"><td>All Past Events</td><td class="r num">${fmtN(T.past.TK)}</td><td class="r num">${fmtN(T.past.NPR)}</td><td class="r num">${fmtN(T.past.INR)}</td><td></td></tr></tbody></table></div></div>`;
+};
+
+V.data=()=>{
+  const card=(t,d,b)=>`<div class="card"><h2>${t}</h2><p class="mut mb-3">${d}</p><div class="flex flex-wrap gap-2">${b}</div></div>`;
+  return `<div class="grid md:grid-cols-2 gap-3">
+  ${card('Import Excel / CSV','Choose Cost-Income.xlsx, a monthly tracker, and the বাজার খরচ workbook — all at once if you like. You will see a preview before anything changes.','<button class="btn pri" data-act="import"><i data-lucide="upload"></i>Import files</button>')}
+  ${card('Export to Excel','Rebuilds your three workbooks with their layout and formulas. Cell colours are not included.','<button class="btn" data-act="exportMenu"><i data-lucide="download"></i>Export to Excel</button>')}
+  ${card('Backup &amp; restore','Your data lives only in this browser. A JSON backup keeps everything, including budgets and item details.','<button class="btn pri" data-act="backup">Backup All Data (JSON)</button><button class="btn" data-act="restore">Restore Backup</button>')}
+  ${card('Sample &amp; reset','Sample data is invented and follows your spreadsheet layout. Loading it replaces what is here.','<button class="btn" data-act="sample">Load Sample Data</button><button class="btn" data-act="wipe">Erase all data</button>')}
+  </div>`;
+};
+
+/* ================= render & charts ================= */
+let charts=[];
+function drawCharts(){
+  charts.forEach(c=>c.destroy());charts=[];
+  if(!window.Chart)return;
+  const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  Chart.defaults.color=css('--mut');Chart.defaults.font.family="'DM Sans','Noto Sans Bengali',system-ui";
+  const make=(id,cfg)=>{const c=document.getElementById(id);if(c)charts.push(new Chart(c,cfg))};
+  const base=(extra={})=>({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{position:'bottom',labels:{boxWidth:10,boxHeight:10}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${money(c.raw)}`}}},
+    scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:css('--grid')},ticks:{callback:v=>fmtN(v)}}},...extra});
+  if(UI.view==='annual'){
+    const A=yearLedger(+UI.key.slice(0,4));
+    const s=(label,k,c)=>({label,data:A.rows.map(r=>r[k]),backgroundColor:css(c),borderColor:css('--card'),borderWidth:{left:1,right:1},borderRadius:4,maxBarThickness:24});
+    make('cYear',{type:'bar',data:{labels:MONTHS.map(x=>x.slice(0,3)),datasets:[s('Total Income','income','--s1'),s('Total Cost','cost','--s2'),s('Savings','savings','--s3')]},options:base()});
+  }
+}
+function render(){
+  const a=document.activeElement,fk=a?.dataset?.k;
+  const keep={};document.querySelectorAll('#main [data-k^="q|"],#main [data-k^="ea|"],#main [data-k^="adj|"]').forEach(e=>keep[e.dataset.k]=e.type==='checkbox'?e.checked:e.value);
+  const sy=scrollY,tw=[...document.querySelectorAll('#main .tw')].map(e=>[e.scrollTop,e.scrollLeft]);
+  $('#nav').innerHTML=VIEWS.map(([id,n,i])=>`<button class="nav ${UI.view===id?'on':''}" data-act="view" data-id="${id}" ${UI.view===id?'aria-current="page"':''}><i data-lucide="${i}"></i>${n}</button>`).join('');
+  $('#selM').value=+UI.key.slice(5,7);$('#selY').value=+UI.key.slice(0,4);$('#cur').value=S.settings.currency;
+  if(!S.settings.marketCats[UI.mCat])UI.mCat=cats()[0]?.i??0;
+  $('#main').innerHTML=`<div class="eyebrow">${UI.view==='annual'?UI.key.slice(0,4):UI.view==='events'||UI.view==='data'?'All time':keyLabel(UI.key)}</div><h1 class="title">${VIEWS.find(v=>v[0]===UI.view)[1]}</h1>`+V[UI.view]();
+  for(const [k,v] of Object.entries(keep)){const e=document.querySelector(`[data-k="${CSS.escape(k)}"]`);if(e){if(e.type==='checkbox')e.checked=v;else e.value=v}}
+  document.querySelectorAll('#main .tw').forEach((e,i)=>{if(tw[i]){e.scrollTop=tw[i][0];e.scrollLeft=tw[i][1]}});
+  if(fk)document.querySelector(`[data-k="${CSS.escape(fk)}"]`)?.focus({preventScroll:true});
+  scrollTo(0,sy);icons();drawCharts();
+}
+function applyTheme(){document.documentElement.classList.toggle('dark',S.settings.theme==='dark')}
+
+/* ================= editing ================= */
+const invalid=v=>clean(v)!==''&&isNaN(ev(v));
+function commit(el){
+  const k=el.dataset.k;if(!k||/^(q|ea|adj)\|/.test(k))return;
+  const [type,a,b,c]=k.split('|');
+  let v=el.type==='checkbox'?el.checked:el.value;
+  const amountField=['b','acc','nsave','freelance','grid'].includes(type)||(type==='l'&&!['rent','note'].includes(a))||(['d','m'].includes(type)&&['amt','est'].includes(b))||(type==='pa'&&b!=='name');
+  if(amountField){if(invalid(v)){toast(`"${v}" is not a number or sum`,'err');setTimeout(render,0);return}v=clean(v);
+    if(['acc','nsave','freelance'].includes(type)&&v!=='')v=String(ev(v))}
+  if(type==='d'||type==='m'){
+    const m=MW(),list=type==='d'?m.daily:m.market,e=list.find(x=>x.id===a);if(!e)return;
+    if(b==='cat'&&type==='m')v=+v;
+    if(b==='date'){
+      if(!v&&(type==='d'||clean(e.amt)!=='')){toast('A date is needed','err');setTimeout(render,0);return}
+      if(v&&!v.startsWith(UI.key)){list.splice(list.indexOf(e),1);MW(v.slice(0,7))[type==='d'?'daily':'market'].push(e);toast('Moved to '+keyLabel(v.slice(0,7)))}
+    }
+    e[b]=v;
+    if(b==='amt'&&type==='m'&&v&&!e.date)e.date=defDate();
+  }
+  else if(type==='grid'){
+    const m=MW(),list=a==='d'?m.daily:m.market,cat=a==='d'?c:+c;
+    const old=list.filter(e=>e.date===b&&String(e.cat)===String(cat)&&clean(e.amt)!=='');
+    old.forEach(e=>list.splice(list.indexOf(e),1));
+    if(v!=='')list.push({...(old[0]||{id:uid(),date:b,cat,note:'',method:'',name:''}),amt:v});
+  }
+  else if(type==='dnote'){const m=MW(),o=a==='d'?m.dn:m.mn;v?o[b]=v:delete o[b]}
+  else if(type==='b'){const m=MW();v!==''?m.budgets[a]=v:delete m.budgets[a]}
+  else if(type==='freelance'||(type==='l'&&a==='freelance')){const m=MW();m.freelance=m.ledger.freelance=v}
+  else if(type==='l')MW().ledger[a]=v;
+  else if(type==='acc')MW().accounts[a]=v;
+  else if(type==='nsave')MW().nsave=v;
+  else if(type==='cat'){
+    const i=+a;v=v.trim();
+    if(!v&&Object.values(S.months).some(m=>m.market.some(e=>+e.cat===i))){toast('That category has entries, so it cannot be left blank','err');setTimeout(render,0);return}
+    S.settings.marketCats[i]=v;
+  }
+  else if(type==='ev'){const e=S.events.running.find(x=>x.id===a);if(e)e[b]=v}
+  else if(type==='pa'){const e=S.events.past.find(x=>x.id===a);if(e)e[b]=v}
+  save();setTimeout(render,0);
+}
+
+document.addEventListener('change',e=>{
+  if(e.target.closest('#main'))return commit(e.target);
+  if(e.target.id==='selM'||e.target.id==='selY'){const y=+$('#selY').value;if(y>=2000&&y<2200)setMonth(`${y}-${pad(+$('#selM').value)}`);else render()}
+  if(e.target.id==='cur'){S.settings.currency=e.target.value;save();render()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#main table input,#main input[data-k^="l|"],#main input[data-k^="cat|"],#main input.bal')){e.preventDefault();e.target.blur()}
+  else if(e.key==='Enter'&&e.target.matches('#main input[data-k^="adj|"]')){e.preventDefault();adjust(e.target.dataset.k.slice(4),0)}});
+function setMonth(k){document.querySelectorAll('#main [data-k^="adj|"]').forEach(e=>e.value='');UI.key=k;UI.date='';UI.mdate='';render()}
+
+document.addEventListener('submit',e=>{
+  const f=e.target;if(f.closest('dialog'))return;e.preventDefault();
+  const d=Object.fromEntries(new FormData(f));
+  if(f.classList.contains('fAmt')){
+    if(!has(d.amt))return toast('Enter a number or sum','err');
+    S.events.running.find(x=>x.id===f.dataset.id).amounts.push(clean(d.amt));save();f.amt.value='';render();return;
+  }
+  if(f.id==='fDaily'){
+    if(!has(d.amt))return toast('Enter an amount, e.g. 250 or 120+40','err');
+    MW(d.date.slice(0,7)).daily.push({id:uid(),date:d.date,cat:UI.dCat,amt:clean(d.amt),note:d.note.trim(),method:d.method});
+    UI.date=d.date;UI.method=d.method;save();f.amt.value='';f.note.value='';
+    toast(`Added ${money(ev(d.amt))} · ${DAILY[UI.dCat]}${d.date.startsWith(UI.key)?'':' to '+keyLabel(d.date.slice(0,7))}`);
+    render();document.querySelector('[data-k="q|amt"]').focus();
+  }
+  if(f.id==='fMarket'){
+    if(invalid(d.amt)||invalid(d.est))return toast('Price must be a number or sum','err');
+    const amt=clean(d.amt),name=d.name.trim();
+    if(!amt&&!name)return toast('Enter an item name or an actual price','err');
+    const date=amt?(d.date||defDate()):'',k=date?date.slice(0,7):UI.key;
+    MW(k).market.push({id:uid(),date,cat:+UI.mCat,name,qty:d.qty.trim(),unit:d.unit.trim(),est:clean(d.est),amt,method:'Cash',note:'',rec:!!d.rec});
+    UI.mdate=d.date;save();['name','qty','unit','est','amt'].forEach(n=>f[n].value='');f.rec.checked=false;
+    toast(amt?`Added ${money(ev(amt))} · ${catName(UI.mCat)}`:`${name} added to shopping list`);
+    render();document.querySelector(`[data-k="q|${amt?'amt':'name'}"]`).focus();
+  }
+});
+
+function removeFrom(list,id,label){const undo=snapshot(),i=list.findIndex(x=>x.id===id);if(i<0)return;list.splice(i,1);save();render();toast(label+' deleted','',undo)}
+const ACT={
+  view:id=>{UI.view=id;render();scrollTo(0,0)},
+  goto:id=>{UI.view='budget';setMonth(id)},
+  dCat:id=>{UI.dCat=id;render();document.querySelector('[data-k="q|amt"]').focus()},
+  mCat:id=>{UI.mCat=+id;render();document.querySelector('[data-k="q|name"]').focus()},
+  dMode:id=>{UI.dMode=id;render()},mMode:id=>{UI.mMode=id;render()},
+  adjAdd:id=>adjust(id,1),adjSub:id=>adjust(id,-1),
+  delD:id=>removeFrom(MW().daily,id,'Expense'),
+  delM:id=>removeFrom(MW().market,id,'Item'),
+  addEvent:()=>{S.events.running.push({id:uid(),name:'',currency:'TK',amounts:[]});save();render()},
+  delEvent:id=>removeFrom(S.events.running,id,'Event'),
+  delAmt:id=>{const [eid,j]=id.split('|'),undo=snapshot();S.events.running.find(x=>x.id===eid).amounts.splice(+j,1);save();render();toast('Cost removed','',undo)},
+  addPast:()=>{S.events.past.push({id:uid(),name:'',tk:'',npr:'',inr:''});save();render()},
+  delPast:id=>removeFrom(S.events.past,id,'Row'),
+  import:()=>$('#xlsIn').click(),
+  restore:()=>$('#jsonIn').click(),
+  backup:()=>{download(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),`budget-backup-${todayISO()}.json`);toast('Backup downloaded')},
+  sample:async()=>{if(Object.keys(S.months).length&&!await ask('<h2>Load sample data?</h2><p>This replaces everything currently in the app. Back up first if you want to keep it.</p>','Replace with sample'))return;const u=snapshot();loadSample();toast('Sample data loaded','',u)},
+  wipe:async()=>{if(!await ask('<h2>Erase all data?</h2><p>All months, events and settings in this browser are removed. Download a JSON backup first if you may need them.</p>','Erase everything'))return;const u=snapshot();S=blank();save();applyTheme();render();toast('All data erased','',u)},
+  setup:setupNext,
+  report:async()=>{
+    const d=$('#dlg');
+    const ok=await ask(`<h2>Print / Save PDF Report</h2><label class="block mb-2"><input type="radio" name="rt" value="month" ${UI.view==='annual'?'':'checked'}> Monthly statement — ${keyLabel(UI.key)}</label><label class="block"><input type="radio" name="rt" value="year" ${UI.view==='annual'?'checked':''}> Annual statement — ${UI.key.slice(0,4)}</label><p class="mut text-xs mt-3">In the print window choose "Save as PDF", paper A4 or Letter.</p>`,'Open print view');
+    if(!ok)return;const t=d.querySelector('input[name=rt]:checked').value;printReport(t);
+  },
+  exportMenu:async()=>{
+    const d=$('#dlg');
+    const ok=await ask(`<h2>Export to Excel</h2>${[['ledger','Cost-Income.xlsx — dashboard, yearly sheets, events'],['tracker',`${MONTHS[+UI.key.slice(5,7)-1]} - ${UI.key.slice(0,4)}.xlsx — monthly expense tracker`],['bazaar','মাসিক-বাজার-খরচ.xlsx — market cost by year']].map(([v,n])=>`<label class="block mb-2"><input type="checkbox" name="x" value="${v}" checked> ${n}</label>`).join('')}`,'Download');
+    if(!ok)return;exportExcel([...d.querySelectorAll('input[name=x]:checked')].map(x=>x.value));
+  }
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;e.preventDefault();ACT[b.dataset.act]?.(b.dataset.id)});
+$('#prevM').onclick=()=>setMonth(shiftKey(UI.key,-1));
+$('#nextM').onclick=()=>setMonth(shiftKey(UI.key,1));
+$('#todayBtn').onclick=()=>setMonth(todayISO().slice(0,7));
+$('#themeBtn').onclick=()=>{S.settings.theme=S.settings.theme==='dark'?'light':'dark';save();applyTheme();render()};
+
+/* ================= setup next month ================= */
+async function setupNext(){
+  const from=UI.key,to=shiftKey(from,1),src=M(from);
+  const chk=(n,label,on)=>`<label class="block mb-2"><input type="checkbox" name="${n}" ${on?'checked':''}> ${label}</label>`;
+  const rec=src.market.filter(e=>e.rec).length,named=src.market.filter(e=>e.name).length;
+  const ok=await ask(`<h2>Set up ${keyLabel(to)} from ${keyLabel(from)}</h2><p class="mut mb-3">Actual amounts start empty. Anything already in ${keyLabel(to)} is kept.</p>
+    ${chk('bud',`Budget limits (${Object.keys(src.budgets).length})`,true)}
+    ${chk('rec',`Repeating market items (${rec})`,true)}
+    ${chk('all',`All other named market items too (${Math.max(0,named-src.market.filter(e=>e.rec&&e.name).length)})`,false)}
+    ${chk('acc','Carry over account balances and nSave',true)}
+    ${chk('sal','Copy Salary / Other income',false)}`,'Set up month');
+  if(!ok)return;
+  const q=n=>$(`#dlg input[name=${n}]`).checked,undo=snapshot(),dst=MW(to);
+  if(q('bud'))for(const [k,v] of Object.entries(src.budgets))if(!has(dst.budgets[k]))dst.budgets[k]=v;
+  let n=0;const sig=e=>`${e.cat}|${e.name}|${e.qty}|${e.unit}`;
+  const exist=new Set(dst.market.map(sig));
+  src.market.filter(e=>(q('rec')&&e.rec)||(q('all')&&e.name&&!e.rec)).forEach(e=>{
+    if(exist.has(sig(e)))return;exist.add(sig(e));n++;
+    dst.market.push({id:uid(),date:'',cat:e.cat,name:e.name,qty:e.qty,unit:e.unit,est:clean(e.amt)!==''?String(ev(e.amt)):e.est,amt:'',method:e.method,note:'',rec:e.rec});
+  });
+  if(q('acc')){for(const [k,v] of Object.entries(src.accounts))if(!has(dst.accounts[k]))dst.accounts[k]=v;if(!has(dst.nsave))dst.nsave=src.nsave}
+  if(q('sal')&&!has(dst.ledger.salary)&&has(src.ledger.salary))dst.ledger.salary=src.ledger.salary;
+  save();setMonth(to);toast(`${keyLabel(to)} is ready · ${n} item${n===1?'':'s'} copied`,'',undo);
+}
+
+/* ================= import ================= */
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const col=c=>XLSX.utils.encode_col(c);
+const C=(ws,a)=>ws[a];
+const T=(ws,a)=>String(ws[a]?.v??'').trim();
+function cx(ws,a,warn){
+  const c=ws[a];if(!c)return '';
+  if(c.f&&/^[\d\s.+\-*/()]+$/.test(c.f)&&has(c.f))return c.f.trim();
+  if(c.v===undefined||c.v===null||String(c.v).trim()==='')return '';
+  if(has(c.v))return clean(c.v);
+  warn.push(`${a}: "${c.v}" is not a number, skipped`);return '';
+}
+function cdate(ws,a){
+  const c=ws[a];if(!c)return '';
+  if(typeof c.v==='number'&&c.v>30000&&c.v<110000)return fromSerial(c.v);
+  const s=String(c.v??'').trim();let m;
+  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)))return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+  if((m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/)))return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+  return '';
+}
+const lastRow=ws=>ws['!ref']?XLSX.utils.decode_range(ws['!ref']).e.r+1:0;
+
+function parseWorkbook(wb,out,fname){
+  let found=false;
+  const home=wb.Sheets['Home'];
+  if(home){let r=16;for(let i=16;i<=40;i++)if(T(home,'B'+i)==='খাত ৬–৮'){r=i;break}['C','D','E'].forEach((c,i)=>{if(T(home,c+r))out.cats[5+i]=T(home,c+r)})}
+  for(const name of wb.SheetNames){
+    const ws=wb.Sheets[name],year=/^\d{4}$/.test(name)?+name:0;
+    if(name==='Events'){found=true;parseEvents(ws,out);continue}
+    if(year&&T(ws,'B3').includes('তারিখ')){
+      found=true;
+      for(let c=8;c<=10;c++)if(T(ws,col(c)+'3'))out.cats[c-3]=T(ws,col(c)+'3');
+      for(let r=19;r<=lastRow(ws);r++){
+        const date=cdate(ws,'B'+r);if(!date)continue;
+        const k=date.slice(0,7);
+        for(let c=3;c<=10;c++){const v=cx(ws,col(c)+r,out.warn);if(v!==''&&ev(v)!==0)(out.market[k]||=[]).push({date,cat:c-3,amt:v})}
+        if(T(ws,'M'+r)&&!T(ws,'M'+r).includes('উপরে'))(out.mn[k]||={})[date]=T(ws,'M'+r);
+      }
+      continue;
+    }
+    if(year&&T(ws,'B6')==='Month'&&/Salary/i.test(T(ws,'C7'))){
+      found=true;
+      for(let r=8;r<=19;r++){
+        const i=MONTHS.indexOf(T(ws,'B'+r));if(i<0)continue;
+        const l={};const map={salary:'C',freelance:'D',home:'F',personal:'G',marriage:'J',medical:'K',son:'L',electric:'N'};
+        for(const [k,c] of Object.entries(map)){const v=cx(ws,c+r,out.warn);if(v!=='')l[k]=v}
+        const rent=cdate(ws,'M'+r);if(rent)l.rent=rent;
+        if(T(ws,'O'+r))l.note=T(ws,'O'+r);
+        if(Object.keys(l).length)out.ledger[`${year}-${pad(i+1)}`]=l;
+      }
+      continue;
+    }
+    for(let h=1;h<=Math.min(20,lastRow(ws));h++){
+      if(T(ws,'A'+h).toLowerCase()==='date'&&/transport/i.test(T(ws,'C'+h)+T(ws,'B'+h))){found=true;parseTracker(ws,h,out);break}
+      if(T(ws,'A'+h).toLowerCase()==='date'&&/categor/i.test(T(ws,'B'+h)+T(ws,'C'+h)+T(ws,'D'+h))){found=true;parseList(ws,h,out);break}
+    }
+  }
+  if(!found)out.warn.push(`${fname}: no sheet matched a known layout`);
+}
+function parseTracker(ws,h,out){
+  const head={};for(let c=0;c<12;c++){const t=T(ws,col(c)+h).toLowerCase();if(t)head[t]??=col(c)}
+  const cc={transport:head['transport'],food:head['food'],other:head['other/purchase']||head['other']};
+  let prev='';
+  for(let r=h+1;r<=lastRow(ws);r++){
+    if(/^total/i.test(T(ws,'A'+r)))break;
+    let date=cdate(ws,'A'+r);
+    if(!date&&prev&&ws['A'+r]?.f){const d=new Date(prev+'T00:00:00');d.setDate(d.getDate()+1);if(iso(d).slice(0,7)===prev.slice(0,7))date=iso(d)}
+    if(!date)continue;prev=date;
+    const k=date.slice(0,7),t=(out.tracker[k]||={daily:[],dn:{},accounts:{},nsave:'',freelance:'',hasAcc:false});
+    for(const [cat,c] of Object.entries(cc)){if(!c)continue;const v=cx(ws,c+r,out.warn);if(v!==''&&ev(v)!==0)t.daily.push({date,cat,amt:v})}
+    if(head['note']&&T(ws,head['note']+r))t.dn[date]=T(ws,head['note']+r);
+  }
+  const k=Object.keys(out.tracker).sort().pop();if(!k)return;
+  let inAcc=false;
+  for(let r=1;r<=lastRow(ws);r++){
+    const label=T(ws,'I'+r);if(!label)continue;
+    if(label==='Current Account Status'){inAcc=true;continue}
+    if(/^TOTAL/.test(label)){inAcc=false;continue}
+    if(inAcc){out.tracker[k].accounts[label]=cx(ws,'J'+r,out.warn);out.tracker[k].hasAcc=true}
+    else if(/nSave/i.test(label))out.tracker[k].nsave=cx(ws,'J'+r,out.warn);
+    else if(label==='Freelance Income')out.tracker[k].freelance=cx(ws,'J'+r,out.warn);
+  }
+}
+/* plain CSV / sheet with Date, Category, Amount and optional Description, Payment */
+function parseList(ws,h,out){
+  const head={};for(let c=0;c<12;c++){const t=T(ws,col(c)+h).toLowerCase();if(t)head[t]=col(c)}
+  const pick=(...n)=>n.map(x=>head[x]).find(Boolean);
+  const cd=pick('date'),cc=pick('category'),ca=pick('amount','actual'),cn=pick('description','item','note'),cp=pick('payment method','payment','method');
+  if(!ca){out.warn.push('A list with Date and Category needs an Amount column');return}
+  for(let r=h+1;r<=lastRow(ws);r++){
+    const date=cdate(ws,cd+r),v=cx(ws,ca+r,out.warn);if(!date||v==='')continue;
+    const cat=T(ws,cc+r).toLowerCase(),note=cn?T(ws,cn+r):'',method=cp?T(ws,cp+r):'';
+    const dc=Object.entries(DAILY).find(([id,n])=>id===cat||n.toLowerCase()===cat);
+    out.list.push({date,amt:v,note,method,cat:dc?dc[0]:'other'});
+  }
+}
+function parseEvents(ws,out){
+  const E={running:[],past:[]};
+  for(let c=2;c<=Math.max(8,XLSX.utils.decode_range(ws['!ref']).e.c);c++){
+    const L=col(c);if(c>8&&!(T(ws,'B7')==='Event'&&['TK','NPR','INR'].includes(T(ws,L+'8'))))continue;
+    if(c>8&&T(ws,L+'7')==='Event')continue;
+    if(T(ws,L+'8')===''||!['TK','NPR','INR'].includes(T(ws,L+'8')))continue;
+    const amounts=[];for(let r=10;r<=Math.max(109,lastRow(ws));r++){const v=cx(ws,L+r,out.warn);if(v!=='')amounts.push(v)}
+    if(T(ws,L+'7')||amounts.length)E.running.push({id:uid(),name:T(ws,L+'7'),currency:T(ws,L+'8'),amounts});
+  }
+  for(let r=8;r<=lastRow(ws);r++){
+    const n=T(ws,'K'+r);if(n==='All Past Events')break;
+    const p={id:uid(),name:n,tk:cx(ws,'L'+r,out.warn),npr:cx(ws,'M'+r,out.warn),inr:cx(ws,'N'+r,out.warn)};
+    if(n||p.tk||p.npr||p.inr)E.past.push(p);
+  }
+  out.events=E;
+}
+
+/* Keep existing entries (with item names etc.) where their sum already matches the file */
+function reconcile(old,inc,extra){
+  const key=e=>e.date+'|'+e.cat,group=l=>l.reduce((o,e)=>((o[key(e)]||=[]).push(e),o),{});
+  const a=group(old),b=group(inc),res=[];
+  for(const [k,list] of Object.entries(b)){
+    const prev=a[k];
+    if(prev&&sum(prev.map(e=>nz(e.amt)))===sum(list.map(e=>nz(e.amt))))res.push(...prev);
+    else list.forEach(e=>res.push({id:uid(),note:'',method:'',...extra,...e}));
+  }
+  return res;
+}
+async function importFiles(files){
+  if(!window.XLSX)return toast('The Excel library did not load. Check your internet connection and reload.','err');
+  const out={market:{},mn:{},ledger:{},tracker:{},list:[],events:null,cats:{},warn:[]};
+  for(const f of files){
+    try{
+      const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer(),{type:'array'});
+      parseWorkbook(wb,out,f.name);
+    }catch(e){console.error(e);out.warn.push(`${f.name}: could not be read (${e.message})`)}
+  }
+  const lk=Object.keys(out.ledger),mk=Object.keys(out.market),tk=Object.keys(out.tracker).filter(k=>{const t=out.tracker[k];return t.daily.length||t.hasAcc});
+  if(!lk.length&&!mk.length&&!tk.length&&!out.events&&!out.list.length)return toast(out.warn[0]||'Nothing to import was found','err');
+  const replaced=mk.reduce((n,k)=>n+M(k).market.filter(e=>clean(e.amt)!=='').length,0)+tk.reduce((n,k)=>n+(out.tracker[k].daily.length?M(k).daily.length:0),0);
+  const li=(n,t)=>n?`<li>• ${t}</li>`:'';
+  const ok=await ask(`<h2>Import preview</h2><ul>
+    ${li(lk.length,`Income &amp; cost ledger: ${lk.length} months`)}
+    ${li(mk.length,`Market cost: ${mk.length} months, ${mk.reduce((n,k)=>n+out.market[k].length,0)} amounts`)}
+    ${li(tk.length,`Daily tracker: ${tk.map(keyLabel).join(', ')}`)}
+    ${li(out.list.length,`${out.list.length} expense rows (added)`)}
+    ${li(out.events,`Events: ${out.events?.running.length} running, ${out.events?.past.length} past (replaces event list)`)}
+    </ul><p class="mut mt-2">Imported months replace the matching sections here${replaced?` (${replaced} entries are there now; matching ones keep their details)`:''}.</p>
+    ${out.warn.length?`<details class="mt-2"><summary>${out.warn.length} warning(s)</summary><div class="mut text-xs" style="max-height:120px;overflow:auto">${out.warn.map(esc).join('<br>')}</div></details>`:''}`,'Import');
+  if(!ok)return;
+  const undo=snapshot();
+  for(const [i,n] of Object.entries(out.cats))S.settings.marketCats[i]=n;
+  lk.forEach(k=>MW(k).ledger=out.ledger[k]);
+  mk.forEach(k=>{const m=MW(k);m.market=[...reconcile(m.market.filter(e=>clean(e.amt)!==''),out.market[k],{name:'',qty:'',unit:'',est:'',rec:false}),...m.market.filter(e=>clean(e.amt)==='')]});
+  Object.entries(out.mn).forEach(([k,v])=>Object.assign(MW(k).mn,v));
+  tk.forEach(k=>{const t=out.tracker[k],m=MW(k);
+    if(t.daily.length){m.daily=reconcile(m.daily,t.daily,{});m.dn=t.dn}
+    if(t.hasAcc){Object.keys(t.accounts).forEach(a=>{if(!S.settings.accounts.includes(a))S.settings.accounts.push(a)});m.accounts=t.accounts;m.nsave=t.nsave;m.freelance=t.freelance}});
+  out.list.forEach(e=>{const m=MW(e.date.slice(0,7));if(!m.daily.some(x=>x.date===e.date&&x.cat===e.cat&&x.amt===e.amt&&x.note===e.note))m.daily.push({id:uid(),...e})});
+  if(out.events)S.events=out.events;
+  save();
+  if(tk.length){UI.key=tk.sort().pop();UI.date=''}
+  UI.view='overview';render();toast('Import complete','',undo);
+}
+$('#xlsIn').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(f.length)await importFiles(f)};
+$('#jsonIn').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const data=normalize(JSON.parse(await f.text()));
+    if(!await ask(`<h2>Restore backup?</h2><p>${esc(f.name)} holds ${Object.keys(data.months).length} months. It replaces everything here now.</p>`,'Restore'))return;
+    const u=snapshot();S=data;save();applyTheme();render();toast('Backup restored','',u);
+  }catch(err){toast('That file is not a valid backup','err')}
+};
+
+/* ================= export (rebuilds the three workbook layouts) ================= */
+function sheet(){
+  const ws={};let R=0,Cm=0;
+  const set=(a,v,z)=>{
+    if(v===null||v===undefined||v==='')return;
+    const p=XLSX.utils.decode_cell(a);R=Math.max(R,p.r);Cm=Math.max(Cm,p.c);
+    const c=typeof v==='object'?v:typeof v==='number'?{t:'n',v}:{t:'s',v:String(v)};
+    if(z)c.z=z;ws[a]=c;
+  };
+  return{set,done(widths,merges){ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:R,c:Cm}});if(widths)ws['!cols']=widths.map(w=>({wch:w}));if(merges)ws['!merges']=merges.map(m=>XLSX.utils.decode_range(m));return ws}};
+}
+/* formula cell with cached value */
+const F=(f,v)=>typeof v==='string'||v===null?{t:'s',v:v||'',f}:{t:'n',v:r2(v),f};
+/* amount cell: keeps typed sums as formulas */
+const A=x=>{if(!has(x))return '';const s=clean(x);return /[+*/()]|.-/.test(s)?{t:'n',v:ev(s),f:s}:ev(s)};
+const joinExpr=list=>list.length?A(list.map(e=>clean(e.amt)).join('+')):'';
+
+function ledgerBook(){
+  const wb=XLSX.utils.book_new();
+  const years=Object.keys(S.months).map(k=>+k.slice(0,4));
+  const y0=Math.min(2023,...years),y1=Math.max(2030,...years);
+  const all=[];for(let y=y0;y<=y1;y++)all.push({y,...yearLedger(y)});
+  const sel=+UI.key.slice(0,4),SY=all.find(a=>a.y===sel)||all[0],T_=eventTotals();
+  /* Dashboard */
+  const d=sheet();
+  d.set('B1','MY BUDGET DASHBOARD');d.set('B2','All figures in TK. The current year is shown automatically.');
+  ['Year','Salary / Other','Freelance','Total Income','Total Cost','Savings','Savings Rate','Marriage','Medical','Abhiraj (Son)'].forEach((h,i)=>d.set(col(1+i)+'4',h));
+  const first=5,last=first+all.length-1;
+  all.forEach((a,i)=>{const r=first+i,q=`'${a.y}'!`;d.set('B'+r,a.y);
+    [['C','C20','salary'],['D','D20','freelance'],['E','E20','income'],['F','H20','cost'],['G','I20','savings'],['I','J20','marriage'],['J','K20','medical'],['K','L20','son']].forEach(([c,src,k])=>d.set(c+r,F(q+src,a.tot[k])));
+    d.set('H'+r,F(`IF(E${r}=0,"-",G${r}/E${r})`,a.rate===null?'-':a.rate),'0.0%')});
+  const tr=last+1;d.set('B'+tr,'Total');
+  const gt=k=>sum(all.map(a=>a.tot[k]));
+  [['C','salary'],['D','freelance'],['E','income'],['F','cost'],['G','savings'],['I','marriage'],['J','medical'],['K','son']].forEach(([c,k])=>d.set(c+tr,F(`SUM(${c}${first}:${c}${last})`,gt(k))));
+  d.set('H'+tr,{t:gt('income')?'n':'s',v:gt('income')?gt('savings')/gt('income'):'-',f:`IF(E${tr}=0,"-",G${tr}/E${tr})`},'0.0%');
+  const s=tr+2;
+  d.set('B'+s,'Showing Year:');d.set('C'+s,F(`IF(E${s}="",MAX(${y0},MIN(${y1},YEAR(TODAY()))),E${s})`,sel));d.set('D'+s,'Other year:');d.set('E'+s,sel);d.set('F'+s,'Leave the yellow cell empty to show the current year');
+  ['Month','Total Income','Total Cost','Savings','Marriage','Medical','Abhiraj (Son)'].forEach((h,i)=>d.set(col(1+i)+(s+1),h));
+  const mm=[['C','E','income'],['D','H','cost'],['E','I','savings'],['F','J','marriage'],['G','K','medical'],['H','L','son']];
+  MONTHS.forEach((n,i)=>{const r=s+2+i;d.set('B'+r,n);mm.forEach(([c,src,k])=>d.set(c+r,F(`INDIRECT("'"&$C$${s}&"'!${src}${8+i}")`,SY.rows[i][k])))});
+  const yt=s+14;d.set('B'+yt,'Year Total');mm.forEach(([c,,k])=>d.set(c+yt,F(`SUM(${c}${s+2}:${c}${s+13})`,SY.tot[k])));
+  const e0=yt+2;['Event','','Total (TK)','NPR','INR'].forEach((h,i)=>d.set(col(1+i)+e0,h));
+  const nRun=Math.max(7,S.events.running.length),past=S.events.past,pTot=Math.max(20,8+past.length);
+  for(let i=0;i<nRun;i++){const r=e0+1+i,L=col(2+i)/* C..I */,e=S.events.running[i];if(i>=7)break;
+    d.set('B'+r,F(`IF(Events!${L}7="","",Events!${L}7)`,e?.name||''));
+    [['D','TK'],['E','NPR'],['F','INR']].forEach(([c,cur])=>d.set(c+r,F(`IF(Events!${L}7="","",IF(Events!${L}8="${cur}",Events!${L}9,0))`,e?.name?(e.currency===cur?T_.running[i]:0):'')))}
+  const pr=e0+8;d.set('B'+pr,'Past Events (combined)');d.set('D'+pr,F(`Events!L${pTot}`,T_.past.TK));d.set('E'+pr,F(`Events!M${pTot}`,T_.past.NPR));d.set('F'+pr,F(`Events!N${pTot}`,T_.past.INR));
+  d.set('B'+(pr+1),'All Events');[['D','TK'],['E','NPR'],['F','INR']].forEach(([c,cur])=>d.set(c+(pr+1),F(`SUM(${c}${e0+1}:${c}${pr})`,T_.all[cur])));
+  XLSX.utils.book_append_sheet(wb,d.done([2,14,16,13,13,13,13,13,12,11,14]),'Dashboard');
+  /* yearly sheets */
+  all.forEach(a=>{
+    const w=sheet();
+    w.set('B1',`${a.y}  |  Income, Cost & Savings (TK)`);w.set('B2','Type only in the cream cells. Marriage, Medical and Abhiraj are tracked separately and are not subtracted from Savings.');
+    w.set('B3','TOTAL INCOME');w.set('E3','TOTAL COST');w.set('H3','SAVINGS');w.set('K3','SAVINGS RATE');
+    w.set('B4',F('E20',a.tot.income));w.set('E4',F('H20',a.tot.cost));w.set('H4',F('I20',a.tot.savings));w.set('K4',F('IF(E20=0,"-",I20/E20)',a.rate===null?'-':a.rate),'0.0%');
+    w.set('B6','Month');w.set('C6','INCOME');w.set('F6','COST');w.set('I6','SAVINGS');w.set('J6','TRACKED SEPARATELY');w.set('M6','HOUSE BILLS');w.set('O6','Note');
+    ['Salary / Other','Freelance','Total Income','Home','Personal','Total Cost'].forEach((h,i)=>w.set(col(2+i)+'7',h));
+    ['Marriage','Medical','Abhiraj (Son)','Rent Paid (বাসা ভাড়া)','Electric Recharge'].forEach((h,i)=>w.set(col(9+i)+'7',h));
+    MONTHS.forEach((n,i)=>{const r=8+i,l=M(`${a.y}-${pad(i+1)}`).ledger,v=a.rows[i];
+      w.set('B'+r,n);w.set('C'+r,A(l.salary));w.set('D'+r,A(freelanceOf(M(`${a.y}-${pad(i+1)}`))));w.set('E'+r,F(`IF(COUNT(C${r}:D${r})=0,"",SUM(C${r}:D${r}))`,v.income));
+      w.set('F'+r,A(l.home));w.set('G'+r,A(l.personal));w.set('H'+r,F(`IF(COUNT(F${r}:G${r})=0,"",SUM(F${r}:G${r}))`,v.cost));
+      w.set('I'+r,F(`IF(COUNT(C${r}:D${r},F${r}:G${r})=0,"",SUM(C${r}:D${r})-SUM(F${r}:G${r}))`,v.savings));
+      w.set('J'+r,A(l.marriage));w.set('K'+r,A(l.medical));w.set('L'+r,A(l.son));if(l.rent)w.set('M'+r,toSerial(l.rent),'dd-mmm-yy');w.set('N'+r,A(l.electric));w.set('O'+r,l.note||'')});
+    w.set('B20','Year Total');w.set('B21','Monthly Average');
+    [['C','salary'],['D','freelance'],['E','income'],['F','home'],['G','personal'],['H','cost'],['I','savings'],['J','marriage'],['K','medical'],['L','son'],['N','electric']].forEach(([c,k])=>{
+      w.set(c+'20',F(`SUM(${c}8:${c}19)`,a.tot[k]));w.set(c+'21',F(`IFERROR(AVERAGE(${c}8:${c}19),0)`,a.avg[k]))});
+    XLSX.utils.book_append_sheet(wb,w.done([2,16,14,12,12,11,11,12,12,11,11,13,19,17,24],['B1:O1','B3:D3','E3:G3','H3:J3','K3:O3','B4:D4','E4:G4','H4:J4','K4:O4','B6:B7','C6:E6','F6:H6','I6:I7','J6:L6','M6:N6','O6:O7']),String(a.y));
+  });
+  /* Events */
+  const w=sheet(),run=S.events.running;
+  w.set('B1','EVENT & TOUR COSTS');w.set('B2','Add costs in the cream cells. For a new event, type its name in a blue header box, choose the currency and enter amounts below.');
+  w.set('B3','RUNNING & NEW (TK)');w.set('E3','PAST EVENTS (TK)');w.set('K3','ALL EVENTS (TK)');
+  w.set('B4',F('SUMIF(C8:I8,"TK",C9:I9)',sum(run.slice(0,7).map((e,i)=>e.currency==='TK'?T_.running[i]:0))));w.set('E4',F('L'+pTot,T_.past.TK));w.set('K4',F('B4+E4',T_.all.TK));
+  w.set('B6','RUNNING & NEW EVENTS');w.set('K6','PAST EVENTS SUMMARY');w.set('B7','Event');w.set('B8','Currency');w.set('B9','Total');
+  w.set('K7','Event');w.set('L7','Total (TK)');w.set('M7','NPR');w.set('N7','INR');
+  const rows=Math.max(100,...run.map(e=>e.amounts.length));
+  for(let i=0;i<rows;i++)w.set('B'+(10+i),i+1);
+  /* first 7 events sit in C..I; any more go to columns P onward */
+  run.forEach((e,i)=>{const L=col(i<7?2+i:15+i-7);w.set(L+'7',e.name);w.set(L+'8',e.currency);w.set(L+'9',F(`SUM(${L}10:${L}${9+rows})`,T_.running[i]));e.amounts.forEach((a,j)=>w.set(L+(10+j),A(a)))});
+  for(let i=run.length;i<7;i++){const L=col(2+i);w.set(L+'8','TK');w.set(L+'9',F(`SUM(${L}10:${L}${9+rows})`,0))}
+  past.forEach((p,i)=>{const r=8+i;w.set('K'+r,p.name);w.set('L'+r,A(p.tk));w.set('M'+r,A(p.npr));w.set('N'+r,A(p.inr))});
+  w.set('K'+pTot,'All Past Events');[['L','TK'],['M','NPR'],['N','INR']].forEach(([c,k])=>w.set(c+pTot,F(`SUM(${c}8:${c}${pTot-1})`,T_.past[k])));
+  XLSX.utils.book_append_sheet(wb,w.done([2,10,12,12,12,12,12,12,12,3,24,13,11,11],['B1:N1','B2:N2','B3:D3','B4:D4','E3:I3','E4:I4','K3:N3','K4:N4','B6:I6','K6:N6']),'Events');
+  return wb;
+}
+
+function trackerBook(){
+  const k=UI.key,m=M(k),w=sheet(),n=dim(k);
+  const cell=(date,cat)=>joinExpr(m.daily.filter(e=>e.date===date&&e.cat===cat&&has(e.amt)));
+  const days=byDay(m.daily),tot=dailyTotal(m),nd=Object.keys(days).length;
+  w.set('A1',F('"Monthly Expense Tracker – "&TEXT($A$10,"mmmm yyyy")',`Monthly Expense Tracker – ${keyLabel(k)}`));
+  w.set('A2','Type only in the cream cells (blue text). Everything else calculates itself. For a new month, copy the file, change the first date (A10) and clear the entries.');
+  w.set('A4','Total Spent');w.set('D4','Average per Spending Day');w.set('I4','Money in Accounts (BDT)');
+  w.set('A5',F('F41',tot));w.set('D5',F('IF(COUNT(F10:F40)=0,0,F41/COUNT(F10:F40))',nd?tot/nd:0));  
+  w.set('A8','Daily Expenses (BDT)');['Date','Day','Transport','Food','Other/Purchase','Total','Note'].forEach((h,i)=>w.set(col(i)+'9',h));
+  for(let i=0;i<31;i++){
+    const r=10+i,date=i<n?`${k}-${pad(i+1)}`:'';
+    if(i===0)w.set('A10',toSerial(date),'d-mmm-yy');
+    else w.set('A'+r,{...F(`IF(MONTH($A$10+${i})=MONTH($A$10),$A$10+${i},"")`,date?toSerial(date):''),z:'d-mmm-yy'});
+    w.set('B'+r,F(`IF(A${r}="","",TEXT(A${r},"ddd"))`,date?EN_DAYS[weekday(date)]:''));
+    if(date){w.set('C'+r,cell(date,'transport'));w.set('D'+r,cell(date,'food'));w.set('E'+r,cell(date,'other'));
+      w.set('G'+r,m.dn[date]||m.daily.filter(e=>e.date===date&&e.note).map(e=>e.note).join('; '))}
+    w.set('F'+r,F(`IF(COUNTIF(C${r}:E${r},"<>0")-COUNTBLANK(C${r}:E${r})=0,"",SUM(C${r}:E${r}))`,days[date]??''));
+  }
+  w.set('A41','TOTAL');[['C','transport'],['D','food'],['E','other']].forEach(([c,id])=>w.set(c+'41',F(`SUM(${c}10:${c}40)`,dailyTotal(m,e=>e.cat===id))));w.set('F41',F('SUM(F10:F40)',tot));
+  const acc=S.settings.accounts,tr=12+acc.length;
+  w.set('I11','Current Account Status');acc.forEach((a,i)=>{w.set('I'+(12+i),a);w.set('J'+(12+i),A(m.accounts[a]))});
+  w.set('I'+tr,'TOTAL (BDT)');w.set('J'+tr,F(`SUM(J12:J${tr-1})`,accTotal(m)));
+  w.set('I5',F('J'+tr,accTotal(m)));
+  w.set('I'+(tr+1),'nSave (USD)');w.set('J'+(tr+1),A(m.nsave));w.set('I'+(tr+2),'Freelance Income');w.set('J'+(tr+2),A(freelanceOf(m)));
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,w.done([12,7,11,11,15,11,28,3,22,14],['A1:J1','A4:C4','A5:C5','D4:G4','D5:G5','I4:J4','I5:J5','A8:G8','I11:J11']),'Monthly Tracker');
+  if(m.daily.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Day of','Category','Description','Payment method','Amount'],...[...m.daily].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,DAILY[e.cat],e.note||'',e.method||'',nz(e.amt)])]),'Entry Details');
+  return wb;
+}
+
+function bazaarBook(){
+  const wb=XLSX.utils.book_new();
+  const years=Object.keys(S.months).filter(k=>S.months[k].market.length).map(k=>+k.slice(0,4));
+  const y0=Math.min(2024,...years),y1=Math.max(2028,...years),list=[];
+  for(let y=y0;y<=y1;y++)list.push(y);
+  const names=S.settings.marketCats,CL=[...Array(8)].map((_,i)=>col(3+i)),Y=Object.fromEntries(list.map(y=>[y,marketYear(y)]));
+  /* Home */
+  const h=sheet(),now=new Date(),nk=todayISO().slice(0,7);
+  h.set('B1','মাসিক বাজার খরচ');h.set('B4','এই মাসের খরচ');h.set('E4','গত মাসের খরচ');h.set('H4','এই বছরের খরচ');
+  const sumifs=(a,b)=>list.map(y=>`SUMIFS('${y}'!$L:$L,'${y}'!$B:$B,">="&${a},'${y}'!$B:$B,"<"&${b})`).join('+');
+  const dt=(y,m)=>`DATE(YEAR(TODAY())${y},${m},1)`;
+  h.set('B5',F(sumifs(dt('','MONTH(TODAY())'),dt('','MONTH(TODAY())+1')),marketTotal(M(nk))));
+  h.set('E5',F(sumifs(dt('','MONTH(TODAY())-1'),dt('','MONTH(TODAY())')),marketTotal(M(shiftKey(nk,-1)))));
+  h.set('H5',F(sumifs(dt('',1),dt('+1',1)),marketYear(now.getFullYear()).total));
+  h.set('B7','বছরভিত্তিক সারাংশ');['সাল','সবজি/ফল','মাছ','মাংস','চাল','মুদি'].forEach((t,i)=>h.set(col(1+i)+'8',t));
+  [['H','C',5],['I','D',6],['J','E',7]].forEach(([c,a,i])=>h.set(c+'8',F(`IF(${a+Math.max(16,11+list.length)}="","",${a+Math.max(16,11+list.length)})`,names[i])));h.set('K8','মোট');
+  list.forEach((y,i)=>{const r=9+i;h.set('B'+r,y);for(let j=0;j<8;j++)h.set(col(2+j)+r,F(`'${y}'!${CL[j]}17`,Y[y].c[j]));h.set('K'+r,F(`'${y}'!L17`,Y[y].total))});
+  const gr=9+list.length,cr=Math.max(16,gr+2);h.set('B'+gr,'সর্বমোট');
+  for(let j=0;j<9;j++)h.set(col(2+j)+gr,F(`SUM(${col(2+j)}9:${col(2+j)}${gr-1})`,sum(list.map(y=>j<8?Y[y].c[j]:Y[y].total))));
+  h.set('B'+(cr-1),'নতুন খাতের নাম (হলুদ ঘরে লিখুন) ▼');h.set('B'+cr,'খাত ৬–৮');
+  h.set('C'+cr,names[5]);h.set('D'+cr,names[6]);h.set('E'+cr,names[7]);
+  XLSX.utils.book_append_sheet(wb,h.done([2,16,13,11,11,11,11,11,11,11,13],['B1:K1','B4:C4','B5:C5','E4:F4','E5:F5','H4:I4','H5:I5']),'Home');
+  list.forEach(y=>{
+    const w=sheet(),B=Y[y],blocks=[];
+    let r=19;
+    MONTHS.forEach((_,i)=>{const n=new Date(y,i+1,0).getDate();blocks.push({head:r,a:r+1,b:r+n,t:r+n+1});r+=n+3});
+    w.set('B1',`${y} — দৈনিক বাজার খরচ (হলুদ ঘরে টাকা লিখুন, যেমন =690+1280)`);
+    w.set('B3','তারিখ / মাস');w.set('C3','বার');['সবজি/ফল','মাছ','মাংস','চাল','মুদি'].forEach((t,i)=>w.set(CL[i]+'3',names[i]||t));
+    [['I','C',5],['J','D',6],['K','E',7]].forEach(([c,a,i])=>w.set(c+'3',F(`IF(Home!${a+cr}="","",Home!${a+cr})`,names[i])));w.set('L3','মোট');w.set('M3','নোট');
+    blocks.forEach((b,i)=>{
+      const k=`${y}-${pad(i+1)}`,m=M(k),sr=4+i;
+      w.set('B'+sr,BN_MONTHS[i]);
+      CL.forEach((c,j)=>w.set(c+sr,F(c+b.t,B.months[i].c[j])));w.set('L'+sr,F('L'+b.t,B.months[i].total));
+      w.set('B'+b.head,`${BN_MONTHS[i]} ${y}`);
+      for(let d=1;d<=b.b-b.a+1;d++){
+        const rr=b.a+d-1,date=`${k}-${pad(d)}`;
+        w.set('B'+rr,toSerial(date),'d mmm');w.set('C'+rr,BN_DAYS[weekday(date)]);
+        let t=0,any=false;
+        CL.forEach((c,j)=>{const es=m.market.filter(e=>e.date===date&&+e.cat===j&&has(e.amt));if(es.length){any=true;t+=sum(es.map(e=>ev(e.amt)));w.set(c+rr,joinExpr(es))}});
+        w.set('L'+rr,F(`IF(COUNT(D${rr}:K${rr})=0,"",SUM(D${rr}:K${rr}))`,any?t:''));
+        w.set('M'+rr,m.mn[date]||'');
+      }
+      w.set('B'+b.t,`${BN_MONTHS[i]} মোট`);CL.forEach((c,j)=>w.set(c+b.t,F(`SUM(${c}${b.a}:${c}${b.b})`,B.months[i].c[j])));w.set('L'+b.t,F(`SUM(L${b.a}:L${b.b})`,B.months[i].total));
+    });
+    w.set('B16','বার্ষিক মোট');w.set('B17','বার্ষিক মোট');
+    [...CL,'L'].forEach((c,j)=>{const v=j<8?B.c[j]:B.total;w.set(c+'16',F(`SUM(${c}4:${c}15)`,v));w.set(c+'17',F(c+'16',v))});
+    w.set('B18','মাসিক গড়');w.set('D18',F('IFERROR(AVERAGEIF(L4:L15,">0"),0)',B.avg));
+    XLSX.utils.book_append_sheet(wb,w.done([2,16,11,11,11,11,11,11,11,11,11,12,24],['B1:M1',...[...Array(15)].map((_,i)=>`B${4+i}:C${4+i}`).slice(0,13)]),String(y));
+  });
+  const items=Object.keys(S.months).sort().flatMap(k=>M(k).market.filter(e=>e.name||e.est||e.method).map(e=>[k,e.date||'',catName(e.cat),e.name||'',e.qty||'',e.unit||'',has(e.est)?ev(e.est):'',has(e.amt)?ev(e.amt):'',e.method||'']));
+  if(items.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Month','Day of','Category','Item','Qty','Unit','Estimated','Actual','Payment method'],...items]),'Item Details');
+  return wb;
+}
+function exportExcel(which){
+  if(!window.XLSX)return toast('The Excel library did not load. Check your internet connection and reload.','err');
+  if(!which.length)return;
+  const make={ledger:[ledgerBook,'Cost-Income.xlsx'],tracker:[trackerBook,`${MONTHS[+UI.key.slice(5,7)-1]} - ${UI.key.slice(0,4)}.xlsx`],bazaar:[bazaarBook,'মাসিক-বাজার-খরচ.xlsx']};
+  try{which.forEach((w,i)=>setTimeout(()=>XLSX.writeFile(make[w][0](),make[w][1]),i*600));toast(`Exporting ${which.length} workbook${which.length>1?'s':''}…`)}
+  catch(e){console.error(e);toast('Export failed: '+e.message,'err')}
+}
+
+/* ================= report ================= */
+const tbl=(head,rows,right=[])=>`<table><thead><tr>${head.map((h,i)=>`<th class="${right.includes(i)?'r':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr class="${r.tot?'tot':''}">${r.map((c,i)=>`<td class="${right.includes(i)?'r':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const tot=a=>(a.tot=true,a);
+const rHead=(period)=>`<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #111;padding-bottom:6px"><div><div style="font-size:9pt;font-weight:700">Arup's Finance Tracker</div><h1>Monthly Budget &amp; Expenditure Statement</h1><div style="font-size:12pt">${period}</div></div><div style="font-size:8.5pt">Generated ${new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'})}</div></div>`;
+const rKpis=list=>`<div class="kpis">${list.map(([n,v])=>`<div><span>${n}</span><b>${v}</b></div>`).join('')}</div>`;
+const rSign=p=>`<div class="keep"><div style="margin-top:14px;font-size:9pt">End of statement · ${p}</div><div class="sign"><div>Prepared by / date</div><div>Reviewed by / date</div></div></div>`;
+function budgetRows(list,m){
+  let tb=0,ts=0,any=false;
+  const rows=list.map(b=>{const s=b.spent(m),l=has(m.budgets[b.k])?ev(m.budgets[b.k]):null;if(l===null&&!s)return null;if(l!==null){tb+=l;any=true}ts+=s;
+    return [esc(b.n),money(l),money(s),l===null?'—':money(r2(l-s)),l?Math.round(s/l*100)+'%'+(s>l?' (over)':''):'—']}).filter(Boolean);
+  rows.push(tot(['Total',any?money(r2(tb)):'—',money(r2(ts)),any?money(r2(tb-ts)):'—',any&&tb?Math.round(ts/tb*100)+'%':'—']));
+  return tbl(['Category','Budgeted','Spent','Variance','% Used'],rows,[1,2,3,4]);
+}
+function monthReport(k){
+  const m=M(k),t=totals(k),L=t.L;
+  const mk=cats().map(c=>{const es=m.market.filter(e=>+e.cat===c.i).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));if(!es.length)return '';
+    return `<h4>${esc(c.n)}</h4>`+tbl(['Date','Item','Qty','Estimated','Actual'],[...es.map(e=>[e.date?e.date.slice(8)+' '+MONTHS[+k.slice(5)-1].slice(0,3):'To buy',esc(e.name||'—'),esc([e.qty,e.unit].filter(Boolean).join(' ')),has(e.est)?money(ev(e.est)):'—',has(e.amt)?money(ev(e.amt)):'—']),
+      tot(['Subtotal','','',money(sum(es.map(e=>nz(e.est)))),money(marketTotal(m,e=>+e.cat===c.i))])],[3,4])}).join('');
+  const daily=[...m.daily].sort((a,b)=>a.date.localeCompare(b.date));
+  return rHead(keyLabel(k))+rKpis([['Total Budget',money(t.budget)],['Market Cost',money(t.market)],['Daily Expenditure',money(t.daily)],['Total Spent',money(t.spent)],['Net Remaining Balance',money(t.net)]])+
+  `<div style="font-size:8pt;margin-top:3px">Net Remaining = ${t.basis}. Currency: ${S.settings.currency}.</div>
+  <div class="keep"><h3>Income, Cost &amp; Savings</h3>${tbl(['Total Income','Total Cost (Home + Personal)','Savings','Marriage','Medical','Abhiraj (Son)','Money in Accounts'],[[money(L.income),money(L.cost),money(L.savings),money(L.marriage),money(L.medical),money(L.son),hasAcc(m)?money(accTotal(m)):'—']],[0,1,2,3,4,5,6])}</div>
+  <h3>1. Budget vs. Actual Summary</h3>${budgetRows(budgetKeys(),m)}<div class="keep"><h4>Home &amp; Personal (ledger)</h4>${budgetRows(ledgerBudgets(),m)}</div>
+  <h3>2. Monthly Market Cost Breakdown</h3>${mk?mk+`<div style="text-align:right;font-weight:700;margin-top:5px">Market total: ${money(t.market)}</div>`:'<p>No market entries.</p>'}
+  <h3>3. Daily Expenditure Log</h3>${daily.length?tbl(['Date','Item / description','Category','Payment','Amount'],[...daily.map(e=>[e.date,esc(e.note||m.dn[e.date]||'—'),DAILY[e.cat],esc(e.method||'—'),money(nz(e.amt))]),tot(['Grand total','','','',money(t.daily)])],[4]):'<p>No daily expenses.</p>'}`+rSign(keyLabel(k));
+}
+function yearReport(y){
+  const A_=yearLedger(y),B=marketYear(y),mc=cats();
+  return rHead('Annual Summary '+y)+rKpis([['Total Income',money(A_.tot.income)],['Total Budget',money(B.budget||null)],['Market Cost',money(B.total)],['Daily Expenditure',money(B.daily)],['Annual Savings',money(A_.tot.savings)]])+
+  `<h3>1. Income, Cost &amp; Savings</h3>${tbl(['Month','Salary / Other','Freelance','Total Income','Home','Personal','Total Cost','Savings'],[...A_.rows.map((r,i)=>[MONTHS[i],...['salary','freelance','income','home','personal','cost','savings'].map(k=>money(r[k]))]),tot(['Year Total',...['salary','freelance','income','home','personal','cost','savings'].map(k=>money(A_.tot[k]))])],[1,2,3,4,5,6,7])}
+  <h3>2. Tracked Separately &amp; House Bills</h3>${tbl(['Month','Marriage','Medical','Abhiraj (Son)','Electric Recharge'],[...A_.rows.map((r,i)=>[MONTHS[i],money(r.marriage),money(r.medical),money(r.son),money(r.electric)]),tot(['Year Total',money(A_.tot.marriage),money(A_.tot.medical),money(A_.tot.son),money(A_.tot.electric)])],[1,2,3,4])}
+  <h3>3. Market Cost &amp; Daily Expenditure</h3>${tbl(['Month',...mc.map(c=>esc(c.n)),'মোট','Daily'],[...B.months.map((x,i)=>[MONTHS[i],...mc.map(c=>money(x.c[c.i])),money(x.total),money(x.daily)]),tot(['Year Total',...mc.map(c=>money(B.c[c.i])),money(B.total),money(B.daily)])],[...Array(mc.length+2)].map((_,i)=>i+1))}`+rSign(y);
+}
+let reportType=null;
+function buildReport(type){$('#report').innerHTML=type==='year'?yearReport(+UI.key.slice(0,4)):monthReport(UI.key);
+  document.title=type==='year'?`Annual Statement ${UI.key.slice(0,4)}`:`Budget Statement ${keyLabel(UI.key)}`}
+function printReport(type){reportType=type;buildReport(type);setTimeout(()=>window.print(),100)}
+window.addEventListener('beforeprint',()=>buildReport(reportType||(UI.view==='annual'?'year':'month')));
+window.addEventListener('afterprint',()=>{reportType=null;document.title='Budget & Expenditure Dashboard'});
+
+/* ================= sample data (invented figures) ================= */
+function loadSample(){
+  S=blank();
+  const now=todayISO().slice(0,7),today=new Date().getDate();
+  let seed=7;const rnd=(a,b)=>{seed=(seed*16807)%2147483647;return a+Math.round((seed%1000)/1000*(b-a)/5)*5};
+  for(let i=5;i>=0;i--){
+    const k=shiftKey(now,-i),m=MW(k),days=i?dim(k):today;
+    m.ledger={salary:'30000',freelance:String(rnd(2000,8000)),home:String(rnd(7000,12000)),personal:String(rnd(900,2500)),marriage:String(rnd(500,3000)),medical:String(rnd(500,4000)),son:String(rnd(1000,6000)),electric:'1000',rent:k+'-05'};
+    m.budgets={m0:'1500',m1:'3500',m2:'2000',m3:'4800',m4:'4000',d_transport:'2000',d_food:'3000',d_other:'2500'};
+    for(let d=1;d<=days;d++){
+      const date=`${k}-${pad(d)}`;
+      if(d%2)m.daily.push({id:uid(),date,cat:'transport',amt:String(rnd(40,150)),note:'Rickshaw / bus',method:'Cash'});
+      if(d%3===0)m.daily.push({id:uid(),date,cat:'food',amt:String(rnd(80,300)),note:'Lunch and snacks',method:'bKash'});
+      if(d%7===0)m.daily.push({id:uid(),date,cat:'other',amt:String(rnd(200,700)),note:'Household purchase',method:'Cash'});
+      if(d%4===1)m.market.push({id:uid(),date,cat:4,name:'Grocery',qty:'1',unit:'lot',est:'600',amt:String(rnd(300,900)),method:'Cash',note:'',rec:false});
+      if(d%5===2)m.market.push({id:uid(),date,cat:0,name:'Vegetables',qty:'3',unit:'kg',est:'250',amt:String(rnd(120,380)),method:'Cash',note:'',rec:false});
+      if(d%9===3)m.market.push({id:uid(),date,cat:1,name:'Fish',qty:'2',unit:'kg',est:'900',amt:'500+420',method:'Cash',note:'',rec:false});
+      if(d===6)m.market.push({id:uid(),date,cat:3,name:'Rice',qty:'50',unit:'kg',est:'4600',amt:'4550',method:'bKash',note:'',rec:true});
+      if(d===8)m.market.push({id:uid(),date,cat:2,name:'Chicken',qty:'3',unit:'kg',est:'750',amt:'780',method:'Cash',note:'',rec:true});
+    }
+    m.market.push({id:uid(),date:'',cat:4,name:'Cooking oil',qty:'5',unit:'L',est:'950',amt:'',method:'Cash',note:'',rec:true});
+    m.accounts={bKash:'1250',Nagad:'300',DBBL:'5400',Rupali:'800'};
+  }
+  S.events={running:[{id:uid(),name:'Winter Tour',currency:'TK',amounts:['1200','450+80','2300']}],past:[{id:uid(),name:'Hill Tour',tk:'8500',npr:'',inr:''},{id:uid(),name:'Family Ceremony',tk:'40000+9000',npr:'',inr:''}]};
+  UI.key=now;UI.view='overview';save();render();
+}
+
+/* ================= start ================= */
+$('#selM').innerHTML=MONTHS.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('');
+$('#cur').innerHTML=Object.entries(CURS).map(([k,v])=>`<option value="${k}">${v} ${k}</option>`).join('');
+applyTheme();render();
+if(!window.XLSX||!window.Chart)toast('Some libraries did not load. An internet connection is needed for charts and Excel.','err');
+</script>
+</body>
+</html>
