@@ -775,7 +775,8 @@ V.events=()=>{
      <div class="flex gap-2">${inp(`ev|${e.id}|name`,e.name,'placeholder="Event name" class="flex-1" aria-label="Event name"')}<select data-k="ev|${e.id}|currency">${opts([['TK','TK'],['NPR','NPR'],['INR','INR']],e.currency)}</select>${delBtn('delEvent',e.id)}</div>
      <div class="kpi mt-2">${fmtN(T.running[i])} <span class="text-sm mut">${e.currency}</span></div>
      <div class="flex flex-wrap gap-2 mt-2">${e.amounts.map((a,j)=>`<button class="pill" title="Remove this cost" data-act="delAmt" data-id="${e.id}|${j}">${esc(a)} ×</button>`).join('')}</div>
-     <form class="fAmt flex gap-2 mt-2" data-id="${e.id}"><input name="amt" data-k="ea|${e.id}" placeholder="Add cost, press Enter" class="flex-1" aria-label="Add cost"><button class="btn">Add</button></form></div>`).join('')||'<div class="card mut">No running events.</div>'}</div>
+     <form class="fAmt flex gap-2 mt-2" data-id="${e.id}"><input name="amt" data-k="ea|${e.id}" placeholder="Add cost, press Enter" class="flex-1" aria-label="Add cost"><button class="btn">Add</button></form>
+     <button class="btn w-full mt-2" data-act="finishEvent" data-id="${e.id}"><i data-lucide="circle-check"></i>Finished — move to Past Events</button></div>`).join('')||'<div class="card mut">No running events.</div>'}</div>
   <div class="card mt-3"><div class="flex justify-between"><h2>Past Events Summary</h2><button class="btn sm" data-act="addPast">Add row</button></div><div class="tw"><table class="t cards past"><thead><tr><th>Event</th><th class="r">Total (TK)</th><th class="r">NPR</th><th class="r">INR</th><th></th></tr></thead><tbody>
     ${E.past.map(p=>`<tr><td>${inp(`pa|${p.id}|name`,p.name,'aria-label="Event"')}</td><td data-l="TK">${totInp(`pa|${p.id}|tk`,p.tk,'TK')}</td><td data-l="NPR">${totInp(`pa|${p.id}|npr`,p.npr,'NPR')}</td><td data-l="INR">${totInp(`pa|${p.id}|inr`,p.inr,'INR')}</td><td class="del">${delBtn('delPast',p.id)}</td></tr>`).join('')}
     <tr class="tot"><td>All Past Events</td><td class="r num" data-l="TK">${fmtN(T.past.TK)}</td><td class="r num" data-l="NPR">${fmtN(T.past.NPR)}</td><td class="r num" data-l="INR">${fmtN(T.past.INR)}</td><td></td></tr></tbody></table></div></div>`;
@@ -902,7 +903,18 @@ document.addEventListener('submit',e=>{
 });
 
 function removeFrom(list,id,label){const undo=snapshot(),i=list.findIndex(x=>x.id===id);if(i<0)return;list.splice(i,1);save();render();toast(label+' deleted','',undo)}
+/* A finished event becomes one Past Events row. Its costs stay as a sum, so the breakdown shows when the total is edited. */
+function finishEvent(id){
+  const i=S.events.running.findIndex(x=>x.id===id);if(i<0)return;
+  const e=S.events.running[i],box=document.querySelector(`[data-k="ea|${id}"]`);
+  if(box?.value.trim()){toast('Add or clear the typed cost first','err');box.focus();return}
+  const undo=snapshot(),p={id:uid(),name:e.name,tk:'',npr:'',inr:''};
+  p[e.currency.toLowerCase()]=e.amounts.map(a=>clean(a).replace(/[,\s৳]/g,'')).join('+');
+  S.events.past.push(p);S.events.running.splice(i,1);save();render();
+  toast(`${e.name||'Event'} moved to Past Events`,'',undo);
+}
 const ACT={
+  finishEvent,
   view:id=>{UI.view=id;render();scrollTo(0,0)},
   goto:id=>{UI.view='budget';setMonth(id)},
   dCat:id=>{UI.dCat=id;render();document.querySelector('[data-k="q|amt"]').focus()},
