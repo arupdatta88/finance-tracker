@@ -557,6 +557,8 @@ const signCls=v=>v!==null&&v<0?'neg':'';
 const inp=(k,val,extra='')=>`<input data-k="${k}" value="${esc(val)}" ${extra}>`;
 const amtInp=(k,val,label)=>inp(k,val??'',`inputmode="text" style="text-align:right;min-width:74px" aria-label="${esc(label)}"`);
 const opts=(list,sel)=>list.map(([v,n])=>`<option value="${esc(v)}" ${String(v)===String(sel)?'selected':''}>${esc(n)}</option>`).join('');
+/* Shows the total of a sum like 690+1280; the sum itself appears while the field is being edited. */
+const totInp=(k,val,label)=>{const raw=val??'',v=ev(raw),t=v===null||isNaN(v)?raw:String(v);return amtInp(k,t,label).replace('<input ',`<input data-x="${esc(raw)}" data-t="${esc(t)}" `)};
 const methodOpts=sel=>opts([['','—'],...[...new Set([...METHODS,sel||'Cash'])].map(x=>[x,x])],sel);
 const delBtn=(act,id)=>`<button class="btn sm" data-act="${act}" data-id="${id}" aria-label="Delete"><i data-lucide="trash-2"></i></button>`;
 /* ================= views ================= */
@@ -775,7 +777,7 @@ V.events=()=>{
      <div class="flex flex-wrap gap-2 mt-2">${e.amounts.map((a,j)=>`<button class="pill" title="Remove this cost" data-act="delAmt" data-id="${e.id}|${j}">${esc(a)} ×</button>`).join('')}</div>
      <form class="fAmt flex gap-2 mt-2" data-id="${e.id}"><input name="amt" data-k="ea|${e.id}" placeholder="Add cost, press Enter" class="flex-1" aria-label="Add cost"><button class="btn">Add</button></form></div>`).join('')||'<div class="card mut">No running events.</div>'}</div>
   <div class="card mt-3"><div class="flex justify-between"><h2>Past Events Summary</h2><button class="btn sm" data-act="addPast">Add row</button></div><div class="tw"><table class="t cards past"><thead><tr><th>Event</th><th class="r">Total (TK)</th><th class="r">NPR</th><th class="r">INR</th><th></th></tr></thead><tbody>
-    ${E.past.map(p=>`<tr><td>${inp(`pa|${p.id}|name`,p.name,'aria-label="Event"')}</td><td data-l="TK">${amtInp(`pa|${p.id}|tk`,p.tk,'TK')}</td><td data-l="NPR">${amtInp(`pa|${p.id}|npr`,p.npr,'NPR')}</td><td data-l="INR">${amtInp(`pa|${p.id}|inr`,p.inr,'INR')}</td><td class="del">${delBtn('delPast',p.id)}</td></tr>`).join('')}
+    ${E.past.map(p=>`<tr><td>${inp(`pa|${p.id}|name`,p.name,'aria-label="Event"')}</td><td data-l="TK">${totInp(`pa|${p.id}|tk`,p.tk,'TK')}</td><td data-l="NPR">${totInp(`pa|${p.id}|npr`,p.npr,'NPR')}</td><td data-l="INR">${totInp(`pa|${p.id}|inr`,p.inr,'INR')}</td><td class="del">${delBtn('delPast',p.id)}</td></tr>`).join('')}
     <tr class="tot"><td>All Past Events</td><td class="r num" data-l="TK">${fmtN(T.past.TK)}</td><td class="r num" data-l="NPR">${fmtN(T.past.NPR)}</td><td class="r num" data-l="INR">${fmtN(T.past.INR)}</td><td></td></tr></tbody></table></div></div>`;
 };
 
@@ -862,6 +864,8 @@ function commit(el){
   save();setTimeout(render,0);
 }
 
+document.addEventListener('focusin',e=>{const d=e.target.dataset;if(d?.x!==undefined)e.target.value=d.x});
+document.addEventListener('focusout',e=>{const d=e.target.dataset;if(d?.x!==undefined&&e.target.value===d.x)e.target.value=d.t});
 document.addEventListener('change',e=>{
   if(e.target.closest('#main'))return commit(e.target);
   if(e.target.id==='selM'||e.target.id==='selY'){const y=+$('#selY').value;if(y>=2000&&y<2200)setMonth(`${y}-${pad(+$('#selM').value)}`);else render()}
