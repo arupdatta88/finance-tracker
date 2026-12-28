@@ -58,14 +58,38 @@ table.t select option{background:var(--card)}
 table.t tr.tot td{font-weight:700;background:var(--soft)}
 table.t tr.wk td{background:color-mix(in srgb,var(--warn) 7%,transparent)}
 table.t tr.now td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
-.accts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
-.acct{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--page);min-width:0}
-.acct input{width:100%}
-.acct input.bal{font:700 20px Manrope,'DM Sans',sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.adj{display:flex;gap:6px}
-.acct .adj input{flex:1;width:0;padding:5px 8px;font-size:13px}
-.adj .btn{width:34px;padding:4px 0;font-size:17px;line-height:1}
+.accts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));column-gap:28px}
+.acct{display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);min-width:0}
+.acct .kl{overflow-wrap:anywhere;line-height:1.3}
+.acct input{width:100%;padding:4px 8px}
+.acct input.bal{font:700 15px Manrope,'DM Sans',sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-align:right}
+.adj{display:flex;gap:4px}
+.acct .adj input{width:66px;font-size:13px}
+.adj .btn{width:28px;padding:0;font-size:16px;line-height:1}
 .adj .add{color:var(--good)}.adj .sub{color:var(--bad)}
+/* daily page: balances sit in a column beside the expense sheet on wide screens */
+.split{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+@media(min-width:1280px){
+ .split{grid-template-columns:minmax(0,1fr) 350px}
+ .split>.balances{order:2;position:sticky;top:calc(var(--hdr,62px) + 12px);max-height:calc(100vh - var(--hdr,62px) - 24px);overflow:auto;padding:16px}
+}
+/* slightly narrower columns so the entries table fits next to the balances */
+@media(min-width:768px){
+ .split table.daily th,.split table.daily td{padding-left:3px;padding-right:3px}
+ .split table.daily td input,.split table.daily td select{padding-left:4px;padding-right:2px}
+ .split table.daily td:nth-child(1) input{width:132px}
+ .split table.daily td:nth-child(2){min-width:110px!important}
+ .split table.daily td:nth-child(3) select{min-width:112px}
+ .split table.daily td:nth-child(4) select{min-width:84px}
+ .split table.daily td:nth-child(5) input{min-width:60px!important}
+}
+@media(min-width:1280px) and (max-width:1499px){
+ .split{grid-template-columns:minmax(0,1fr) 310px}
+ .split>.card{padding:14px}
+ .split .acct{grid-template-columns:72px minmax(0,1fr) auto;gap:6px}
+ .split .acct .adj input{width:56px;font-size:12px;padding-left:5px;padding-right:2px}
+ .split .adj .btn{width:25px}
+}
 .bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px}
 .neg{color:var(--bad)}
 .chart{position:relative;height:260px}
@@ -106,8 +130,9 @@ dialog::backdrop{background:#0007}
  .title{font-size:24px;margin-bottom:14px}
  .kpi{font-size:20px}
  .accts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .acct{padding:8px}
- .acct .adj{flex-wrap:wrap}
+ .acct{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--page)}
+ .acct input.bal{font-size:20px;text-align:left}
+ .acct .adj{flex-wrap:wrap;gap:6px}
  .acct .adj input{flex:1 0 100%;width:100%}
  .adj .btn{flex:1}
  #toasts{left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom))}
@@ -653,17 +678,20 @@ V.daily=()=>{
       <button class="btn pri col-span-2 md:col-span-1"><i data-lucide="plus"></i>Add expense</button>
     </div>
   </form>
-  <section class="card mt-3">
-    <div class="flex justify-between items-end flex-wrap gap-3 mb-4">
-      <div><h2>Current Account Status</h2><div class="mut text-xs">Edit a balance directly, or type an amount and press + to add or − to subtract.</div></div>
-      <div class="text-right"><div class="kl">Total (BDT)</div><div class="kpi num">${money(accTotal(m))}</div></div>
+  <div class="split mt-3">
+  <section class="card balances">
+    <div class="flex justify-between items-end flex-wrap gap-2 mb-2">
+      <h2>Current Account Status</h2>
+      <div class="text-right ml-auto"><div class="kl">Total (BDT)</div><div class="kpi num">${money(accTotal(m))}</div></div>
     </div>
+    <div class="mut text-xs mb-2">Edit a balance, or type an amount and press + or −.</div>
     <div class="accts">${S.settings.accounts.map(a=>acct(a,'acc|'+a,m.accounts[a])).join('')}</div>
-    <div class="eyebrow mt-4 mb-2">Not counted in the total</div>
+    <div class="eyebrow mt-4 mb-1">Not counted in the total</div>
     <div class="accts">${acct('nSave (USD)','nsave',m.nsave)}${acct('Freelance Income','freelance',freelanceOf(m))}</div>
   </section>
-  <div class="card mt-3"><div class="flex justify-between flex-wrap gap-2 mb-2"><h2>Daily Expenses</h2>${modeTabs(UI.dMode,'dMode')}</div>
+  <div class="card"><div class="flex justify-between flex-wrap gap-2 mb-2"><h2>Daily Expenses</h2>${modeTabs(UI.dMode,'dMode')}</div>
     ${UI.dMode==='grid'?grid('d'):rows?`<div class="tw"><table class="t cards daily"><thead><tr><th>Date</th><th>Item / description</th><th>Category</th><th>Payment</th><th class="r">Amount</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="mut py-6 text-center">No expenses this month yet.</div>'}
+  </div>
   </div>`;
 };
 
@@ -1394,6 +1422,8 @@ function loadSample(){
 $('#selM').innerHTML=MONTHS.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('');
 $('#cur').innerHTML=Object.entries(CURS).map(([k,v])=>`<option value="${k}">${v} ${k}</option>`).join('');
 applyTheme();render();
+/* the header can wrap to two rows, so sticky panels read its real height */
+new ResizeObserver(()=>document.documentElement.style.setProperty('--hdr',$('header').offsetHeight+'px')).observe($('header'));
 if(!window.XLSX||!window.Chart)toast('Some libraries did not load. An internet connection is needed for charts and Excel.','err');
 </script>
 </body>
