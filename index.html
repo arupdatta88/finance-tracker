@@ -52,6 +52,11 @@ table.t{width:100%;border-collapse:collapse}
 table.t th{position:sticky;top:0;background:var(--card);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:700;text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
 table.t td{padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 table.t .r{text-align:right}
+/* Support Work log: wrapping headings and compact cells so the Total column fits on a desktop screen */
+table.t.work th{white-space:normal;vertical-align:bottom;padding-left:4px;padding-right:4px;letter-spacing:.02em}
+table.t.work td{padding-left:2px;padding-right:2px}
+table.t.work input{padding:4px 2px}
+table.t.work input[type=date]{width:122px}
 table.t input,table.t select{border-color:transparent;background:transparent;padding:4px 6px;width:100%}
 table.t input:hover,table.t select:hover{border-color:var(--line)}
 table.t select option{background:var(--card)}
@@ -234,7 +239,7 @@ dialog::backdrop{background:#0007}
     const read=()=>{try{return JSON.parse(localStorage.getItem(SEEN))}catch(e){return null}};
     const remember=(savedAt,json)=>{try{localStorage.setItem(SEEN,JSON.stringify({savedAt,json}))}catch(e){}};
     const now=()=>JSON.stringify(S);
-    const hasData=o=>Object.keys(o.months).length>0||o.events.running.length>0||o.events.past.length>0;
+    const hasData=o=>Object.keys(o.months).length>0||o.events.running.length>0||o.events.past.length>0||Object.values(o.settings.office||{}).some(v=>Array.isArray(v)&&v.length>0);
 
     const btn=document.createElement('button');
     btn.className='btn';btn.type='button';
@@ -306,7 +311,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const USER='arup';
   const cfg=()=>{try{return JSON.parse(localStorage.getItem(CFG))}catch(e){return null}};
   const setCfg=c=>localStorage.setItem(CFG,JSON.stringify(c));
-  const hasData=o=>Object.keys(o.months).length>0||o.events.running.length>0||o.events.past.length>0;
+  const hasData=o=>Object.keys(o.months).length>0||o.events.running.length>0||o.events.past.length>0||Object.values(o.settings.office||{}).some(v=>Array.isArray(v)&&v.length>0);
   const ERR={auth:'Wrong passphrase.',setup:'Set a passphrase of 12 or more characters in Code.gs, then deploy a new version.'};
   let chain=Promise.resolve(),timer,paused=false,state='',detail='';
 
@@ -470,7 +475,7 @@ const DEF_ACC=['bKash','Nagad','PathaoPay','DBBL','Rupali','IFIC','AB Bank','Son
 const METHODS=['Cash','bKash','Nagad','PathaoPay','Bank','Card'];
 const CURS={BDT:'৳',USD:'$',INR:'₹',NPR:'रू',EUR:'€'};
 const LEDGER=[['salary','Salary / Other'],['freelance','Freelance'],['home','Home'],['personal','Personal'],['marriage','Marriage'],['medical','Medical'],['son','Abhiraj (Son)'],['electric','Electric Recharge']];
-const VIEWS=[['overview','Executive Overview','layout-dashboard','Overview'],['daily','Daily Expenditure','receipt','Daily'],['market','Monthly Market List','shopping-basket','Market'],['budget','Cost-Income','wallet','Income'],['annual','Annual Summary','calendar-range','Annual'],['events','Events & Tours','map','Events'],['data','Import & Backup','database','Backup']];
+const VIEWS=[['overview','Executive Overview','layout-dashboard','Overview'],['daily','Daily Expenditure','receipt','Daily'],['market','Monthly Market List','shopping-basket','Market'],['budget','Cost-Income','wallet','Income'],['annual','Annual Summary','calendar-range','Annual'],['events','Events & Tours','map','Events'],['office','Office Finance','briefcase','Office'],['data','Import & Backup','database','Backup']];
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s);
@@ -512,13 +517,16 @@ function money(n){if(n===null||n===undefined||isNaN(n))return '—';return (n<0?
 const pct=v=>v===null?'—':(v*100).toFixed(1)+'%';
 
 /* ================= state ================= */
-function blank(){return{v:1,settings:{theme:'light',currency:'BDT',marketCats:[...DEF_MARKET],accounts:[...DEF_ACC]},months:{},events:{running:[],past:[]}}}
+/* Office Finance lives under settings so that an older copy of this dashboard carries it along instead of dropping it. */
+const blankOffice=()=>({company:'KAR COMMUNICATIONS',salary:[],work:[],pay:[]});
+function blank(){return{v:1,settings:{theme:'light',currency:'BDT',marketCats:[...DEF_MARKET],accounts:[...DEF_ACC],office:blankOffice()},months:{},events:{running:[],past:[]}}}
 function blankMonth(){return{ledger:{},daily:[],market:[],dn:{},mn:{},budgets:{},accounts:{},nsave:'',freelance:''}}
 function normalize(o){
   if(!o||typeof o!=='object'||typeof o.months!=='object'||!o.months)throw new Error('Not a budget backup file');
   const b=blank();
   const out={v:1,settings:{...b.settings,...o.settings},months:{},events:{running:o.events?.running||[],past:o.events?.past||[]}};
   if(!CURS[out.settings.currency])out.settings.currency='BDT';
+  out.settings.office={...blankOffice(),...o.settings?.office};
   for(const [k,m] of Object.entries(o.months))if(/^\d{4}-(0[1-9]|1[0-2])$/.test(k))out.months[k]={...blankMonth(),...m};
   return out;
 }
@@ -532,7 +540,7 @@ let S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save: browser storage is full or blocked. Download a JSON backup now.','err')}}
 window.addEventListener('storage',e=>{if(e.key===KEY){S=load();render()}});
 
-const UI={view:'overview',key:todayISO().slice(0,7),dCat:'food',mCat:0,dMode:'list',mMode:'list',method:'Cash',date:'',mdate:''};
+const UI={view:'overview',key:todayISO().slice(0,7),dCat:'food',mCat:0,dMode:'list',mMode:'list',oTab:'salary',method:'Cash',date:'',mdate:''};
 const M=(k=UI.key)=>S.months[k]||blankMonth();
 const MW=(k=UI.key)=>S.months[k]||(S.months[k]=blankMonth());
 const cats=()=>S.settings.marketCats.map((n,i)=>({i,n})).filter(c=>c.n);
@@ -552,6 +560,21 @@ function ledger(m){
   o.savings=any('salary','freelance','home','personal')?r2((o.income||0)-(o.cost||0)):null;
   return o;
 }
+/* ================= Office Finance (same formulas as the Salary and Support Work sheets) ================= */
+const OF=()=>S.settings.office;
+/* Support Work!L = SUM(I:K) */
+const lineTotal=e=>sum([nz(e.transport),nz(e.food),nz(e.other)]);
+function officeTotals(){
+  const o=OF(),gross=sum(o.work.map(lineTotal)),received=sum(o.pay.map(p=>nz(p.received)));
+  return{earned:sum(o.salary.map(e=>nz(e.amt))),                       /* Salary!I7 = SUM(C4:C58) */
+    gross,                                                             /* M45 = SUM(L7:L43) */
+    received,                                                          /* M46 = SUM(T9:T27) */
+    claimed:sum(o.pay.map(p=>nz(p.claim))),
+    balance:r2(received-gross)};                                       /* M47 = M46 - M45 */
+}
+/* Newest first. A row without a date (the sheet's "Adjustment") stays beside the row it followed. */
+function byDate(list){let last='';return list.map((e,i)=>[last=e.date||last,i,e]).sort((a,b)=>b[0].localeCompare(a[0])||b[1]-a[1]).map(x=>x[2])}
+function officeYears(list,value){const y={};list.forEach(e=>{const k=e.date?e.date.slice(0,4):'No date';(y[k]||=[]).push(value(e))});return Object.keys(y).sort().map(k=>[k,y[k]])}
 function yearLedger(y){
   const rows=MONTHS.map((_,i)=>ledger(M(`${y}-${pad(i+1)}`)));
   const tot={},avg={};
@@ -822,11 +845,72 @@ V.events=()=>{
     <tr class="tot"><td>All Past Events</td><td class="r num" data-l="TK">${fmtN(T.past.TK)}</td><td class="r num" data-l="NPR">${fmtN(T.past.NPR)}</td><td class="r num" data-l="INR">${fmtN(T.past.INR)}</td><td></td></tr></tbody></table></div></div>`;
 };
 
+V.office=()=>{
+  const o=OF(),T=officeTotals(),tab=UI.oTab;
+  const head=`<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    ${kpi('Total Earned',money(T.earned),`Salary · ${o.salary.length} receipts`)}
+    ${kpi('Support Work · Gross Total',money(T.gross),'Transport + Food + Purchase/Others')}
+    ${kpi('Total Payment',money(T.received),'Received for support work')}
+    ${kpi('Balance',money(T.balance),'Total Payment − Gross Total · '+(T.balance<0?'still owed to you':T.balance>0?'paid in advance':'settled'),signCls(T.balance))}
+  </div>
+  <div class="flex flex-wrap justify-between items-center gap-2 mt-4 mb-3">
+    <div class="flex gap-2">${[['salary','Salary'],['work','Support Work']].map(([id,n])=>`<button class="pill ${tab===id?'on':''}" data-act="oTab" data-id="${id}" aria-pressed="${tab===id}">${n}</button>`).join('')}</div>
+    <button class="btn" data-act="import"><i data-lucide="upload"></i>Import from Excel</button>
+  </div>`;
+  const empty=!o.salary.length&&!o.work.length&&!o.pay.length?'<div class="card mb-3"><b>No office data yet.</b><div class="mut">Press “Import from Excel” and choose Personal-balance-sheet.xlsx. Its Salary and Support Work sheets are read, and you see a preview first. You can also add rows below.</div></div>':'';
+  return head+empty+(tab==='salary'?officeSalary(o,T):officeWork(o,T));
+};
+function officeSalary(o,T){
+  const years=officeYears(o.salary,e=>nz(e.amt));
+  return `<form class="card" id="fSal" autocomplete="off"><h2>Add salary received</h2><div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+      <input name="date" data-k="q|sdate" type="date" value="${todayISO()}" aria-label="Date received" required>
+      <input name="amt" data-k="q|samt" placeholder="Received" aria-label="Received" required>
+      <input name="month" data-k="q|smonth" placeholder="For month, e.g. 2026 December" aria-label="For month" required>
+      <button class="btn pri"><i data-lucide="plus"></i>Add salary</button></div></form>
+  <div class="card mt-3"><h2>Salary received by year</h2><div class="chart"><canvas id="cSal"></canvas></div></div>
+  <div class="grid lg:grid-cols-3 gap-3 mt-3 items-start">
+    <div class="card lg:col-span-2"><h2>Salary Details</h2><div class="tw"><table class="t"><thead><tr><th>Date</th><th class="r">Received</th><th>Month</th><th></th></tr></thead><tbody>
+      ${byDate(o.salary).map(e=>`<tr><td>${inp(`of|salary|${e.id}|date`,e.date,'type="date" aria-label="Date received"')}</td><td>${totInp(`of|salary|${e.id}|amt`,e.amt,'Received')}</td><td style="min-width:190px">${inp(`of|salary|${e.id}|month`,e.month,'aria-label="For month"')}</td><td>${delBtn('delSal',e.id)}</td></tr>`).join('')}
+      <tr class="tot"><td>Total Earned</td><td class="r num">${money(T.earned)}</td><td></td><td></td></tr></tbody></table></div></div>
+    <div class="card"><h2>Year summary</h2><div class="tw"><table class="t"><thead><tr><th>Year received</th><th class="r">Receipts</th><th class="r">Total</th></tr></thead><tbody>
+      ${years.map(([y,a])=>`<tr><td>${y}</td><td class="r num">${a.length}</td><td class="r num">${money(sum(a))}</td></tr>`).join('')}
+      <tr class="tot"><td>Total</td><td class="r num">${o.salary.length}</td><td class="r num">${money(T.earned)}</td></tr></tbody></table></div></div>
+  </div>`;
+}
+function officeWork(o,T){
+  const text=(e,f,label,w)=>`<td style="min-width:${w}px">${inp(`of|work|${e.id}|${f}`,e[f]||'',`size="1" title="${esc(e[f]||'')}" aria-label="${label}"`)}</td>`;
+  const amount=(e,f,label)=>`<td>${totInp(`of|work|${e.id}|${f}`,e[f],label).replace('min-width:74px','min-width:52px').replace('<input ','<input size="1" ')}</td>`;
+  const col=f=>money(sum(o.work.map(e=>nz(e[f]))));
+  const q=(n,label,extra='')=>`<input name="${n}" data-k="q|w${n}" placeholder="${label}" aria-label="${label}" ${extra}>`;
+  return `<div class="card"><div class="eyebrow">${esc(o.company)}</div><h2>Balance Sheet for Support Work</h2>
+    <form id="fWork" autocomplete="off"><div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+      <input name="date" data-k="q|wdate" type="date" value="${todayISO()}" aria-label="Date" required>
+      ${q('purpose','Purpose/Work','class="col-span-2" required')}${q('from','From')}${q('to','To')}${q('mode','Medium of Travel')}
+      ${q('transport','Transport Cost')}${q('food','Food Bill')}${q('other','Purchase/Others')}${q('remarks','Remarks')}
+    </div><button class="btn pri mt-2"><i data-lucide="plus"></i>Add work entry</button></form></div>
+  <div class="card mt-3"><h2>Work log</h2><div class="tw"><table class="t work"><thead><tr><th>ID</th><th>Date</th><th>Purpose/Work</th><th>From</th><th>To</th><th>Medium of Travel</th><th class="r">Transport Cost</th><th class="r">Food Bill</th><th class="r">Purchase/Others</th><th class="r">Total</th><th>Remarks</th><th></th></tr></thead><tbody>
+    ${byDate(o.work).map(e=>`<tr><td class="mut">${esc(e.no||'')}</td><td>${inp(`of|work|${e.id}|date`,e.date,'type="date" aria-label="Date"')}</td>${text(e,'purpose','Purpose/Work',170)}${text(e,'from','From',60)}${text(e,'to','To',64)}${text(e,'mode','Medium of Travel',100)}${amount(e,'transport','Transport Cost')}${amount(e,'food','Food Bill')}${amount(e,'other','Purchase/Others')}<td class="r num"><b>${money(lineTotal(e))}</b></td>${text(e,'remarks','Remarks',60)}<td>${delBtn('delWork',e.id)}</td></tr>`).join('')}
+    <tr class="tot"><td></td><td>Gross Total</td><td></td><td></td><td></td><td></td><td class="r num">${col('transport')}</td><td class="r num">${col('food')}</td><td class="r num">${col('other')}</td><td class="r num">${money(T.gross)}</td><td></td><td></td></tr></tbody></table></div></div>
+  <div class="grid lg:grid-cols-3 gap-3 mt-3 items-start">
+    <div class="card lg:col-span-2"><h2>Office Payment Details</h2>
+      <form id="fPay" autocomplete="off" class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+        <input name="date" data-k="q|pdate" type="date" value="${todayISO()}" aria-label="Payment date" required>
+        ${q('claim','Current Total')}${q('received','Received','required')}
+        <button class="btn pri"><i data-lucide="plus"></i>Add payment</button></form>
+      <div class="tw"><table class="t"><thead><tr><th>Date</th><th class="r">Current Total</th><th class="r">Received</th><th class="r">Balance</th><th></th></tr></thead><tbody>
+      ${byDate(o.pay).map(p=>{const b=r2(nz(p.received)-nz(p.claim));return `<tr><td>${inp(`of|pay|${p.id}|date`,p.date,`type="date" aria-label="Payment date"`)}${p.note?`<div class="text-xs mut">${esc(p.note)}</div>`:''}</td><td>${totInp(`of|pay|${p.id}|claim`,p.claim,'Current Total')}</td><td>${totInp(`of|pay|${p.id}|received`,p.received,'Received')}</td><td class="r num ${signCls(b)}">${money(b)}</td><td>${delBtn('delPay',p.id)}</td></tr>`}).join('')}
+      <tr class="tot"><td>Total</td><td class="r num">${money(T.claimed)}</td><td class="r num">${money(T.received)}</td><td class="r num ${signCls(r2(T.received-T.claimed))}">${money(r2(T.received-T.claimed))}</td><td></td></tr></tbody></table></div></div>
+    <div class="card"><h2>Settlement</h2><table class="t"><tbody><tr><td>Gross Total</td><td class="r num">${money(T.gross)}</td></tr><tr><td>Total Payment</td><td class="r num">${money(T.received)}</td></tr><tr class="tot"><td>Balance</td><td class="r num ${signCls(T.balance)}">${money(T.balance)}</td></tr></tbody></table>
+      ${T.claimed!==T.gross?`<p class="text-xs mut mt-2">The “Current Total” column adds up to ${money(T.claimed)}, but the work log adds up to ${money(T.gross)}. So the payment rows' Balance total differs from the settlement Balance, as it does in the workbook.</p>`:''}
+      <div class="chart mt-3"><canvas id="cWork"></canvas></div></div>
+  </div>`;
+}
+
 V.data=()=>{
   const card=(t,d,b)=>`<div class="card"><h2>${t}</h2><p class="mut mb-3">${d}</p><div class="flex flex-wrap gap-2">${b}</div></div>`;
   return `<div class="grid md:grid-cols-2 gap-3">
-  ${card('Import Excel / CSV','Choose Cost-Income.xlsx, a monthly tracker, and the বাজার খরচ workbook — all at once if you like. You will see a preview before anything changes.','<button class="btn pri" data-act="import"><i data-lucide="upload"></i>Import files</button>')}
-  ${card('Export to Excel','Rebuilds your three workbooks with their layout and formulas. Cell colours are not included.','<button class="btn" data-act="exportMenu"><i data-lucide="download"></i>Export to Excel</button>')}
+  ${card('Import Excel / CSV','Choose Cost-Income.xlsx, a monthly tracker, the বাজার খরচ workbook, or the balance sheet with Salary and Support Work — all at once if you like. You will see a preview before anything changes.','<button class="btn pri" data-act="import"><i data-lucide="upload"></i>Import files</button>')}
+  ${card('Export to Excel','Rebuilds your workbooks, including Office Finance, with their layout and formulas. Cell colours are not included.','<button class="btn" data-act="exportMenu"><i data-lucide="download"></i>Export to Excel</button>')}
   ${card('Backup &amp; restore','Your data lives only in this browser. A JSON backup keeps everything, including budgets and item details.','<button class="btn pri" data-act="backup">Backup All Data (JSON)</button><button class="btn" data-act="restore">Restore Backup</button>')}
   ${card('Sample &amp; reset','Sample data is invented and follows your spreadsheet layout. Loading it replaces what is here.','<button class="btn" data-act="sample">Load Sample Data</button><button class="btn" data-act="wipe">Erase all data</button>')}
   </div>`;
@@ -843,6 +927,12 @@ function drawCharts(){
   const base=(extra={})=>({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
     plugins:{legend:{position:'bottom',labels:{boxWidth:10,boxHeight:10}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${money(c.raw)}`}}},
     scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:css('--grid')},ticks:{callback:v=>fmtN(v)}}},...extra});
+  if(UI.view==='office'){
+    const bar=(label,data,c)=>({label,data,backgroundColor:css(c),borderColor:css('--card'),borderWidth:{top:1},borderRadius:4,maxBarThickness:36});
+    if(UI.oTab==='salary'){const y=officeYears(OF().salary,e=>nz(e.amt));make('cSal',{type:'bar',data:{labels:y.map(x=>x[0]),datasets:[bar('Salary received',y.map(x=>sum(x[1])),'--s1')]},options:base()})}
+    else{const y=officeYears(OF().work,e=>e),o=base();o.scales.x.stacked=o.scales.y.stacked=true;
+      make('cWork',{type:'bar',data:{labels:y.map(x=>x[0]),datasets:[['Transport','transport','--s1'],['Food','food','--s2'],['Purchase/Others','other','--s3']].map(([n,f,c])=>bar(n,y.map(x=>sum(x[1].map(e=>nz(e[f])))),c))},options:o})}
+  }
   if(UI.view==='annual'){
     const A=yearLedger(+UI.key.slice(0,4));
     const s=(label,k,c)=>({label,data:A.rows.map(r=>r[k]),backgroundColor:css(c),borderColor:css('--card'),borderWidth:{left:1,right:1},borderRadius:4,maxBarThickness:24});
@@ -856,7 +946,7 @@ function render(){
   $('#nav').innerHTML=VIEWS.map(([id,n,i,s])=>`<button class="nav ${UI.view===id?'on':''}" data-act="view" data-id="${id}" ${UI.view===id?'aria-current="page"':''}><i data-lucide="${i}"></i><span class="full">${n}</span><span class="short" aria-hidden="true">${s}</span></button>`).join('');
   $('#selM').value=+UI.key.slice(5,7);$('#selY').value=+UI.key.slice(0,4);$('#cur').value=S.settings.currency;
   if(!S.settings.marketCats[UI.mCat])UI.mCat=cats()[0]?.i??0;
-  $('#main').innerHTML=`<div class="eyebrow">${UI.view==='annual'?UI.key.slice(0,4):UI.view==='events'||UI.view==='data'?'All time':keyLabel(UI.key)}</div><h1 class="title">${VIEWS.find(v=>v[0]===UI.view)[1]}</h1>`+V[UI.view]();
+  $('#main').innerHTML=`<div class="eyebrow">${UI.view==='annual'?UI.key.slice(0,4):['events','office','data'].includes(UI.view)?'All time':keyLabel(UI.key)}</div><h1 class="title">${VIEWS.find(v=>v[0]===UI.view)[1]}</h1>`+V[UI.view]();
   for(const [k,v] of Object.entries(keep)){const e=document.querySelector(`[data-k="${CSS.escape(k)}"]`);if(e){if(e.type==='checkbox')e.checked=v;else e.value=v}}
   document.querySelectorAll('#main .tw').forEach((e,i)=>{if(tw[i]){e.scrollTop=tw[i][0];e.scrollLeft=tw[i][1]}});
   if(fk)document.querySelector(`[data-k="${CSS.escape(fk)}"]`)?.focus({preventScroll:true});
@@ -870,7 +960,7 @@ function commit(el){
   const k=el.dataset.k;if(!k||/^(q|ea|adj)\|/.test(k))return;
   const [type,a,b,c]=k.split('|');
   let v=el.type==='checkbox'?el.checked:el.value;
-  const amountField=['b','acc','nsave','freelance','grid'].includes(type)||(type==='l'&&!['rent','note'].includes(a))||(['d','m'].includes(type)&&['amt','est'].includes(b))||(type==='pa'&&b!=='name');
+  const amountField=['b','acc','nsave','freelance','grid'].includes(type)||(type==='l'&&!['rent','note'].includes(a))||(['d','m'].includes(type)&&['amt','est'].includes(b))||(type==='pa'&&b!=='name')||(type==='of'&&['amt','transport','food','other','claim','received'].includes(c));
   if(amountField){if(invalid(v)){toast(`"${v}" is not a number or sum`,'err');setTimeout(render,0);return}v=clean(v);
     if(['acc','nsave','freelance'].includes(type)&&v!=='')v=String(ev(v))}
   if(type==='d'||type==='m'){
@@ -889,6 +979,7 @@ function commit(el){
     old.forEach(e=>list.splice(list.indexOf(e),1));
     if(v!=='')list.push({...(old[0]||{id:uid(),date:b,cat,note:'',method:'',name:''}),amt:v});
   }
+  else if(type==='of'){const e=OF()[a].find(x=>x.id===b);if(e)e[c]=v}
   else if(type==='dnote'){const m=MW(),o=a==='d'?m.dn:m.mn;v?o[b]=v:delete o[b]}
   else if(type==='b'){const m=MW();v!==''?m.budgets[a]=v:delete m.budgets[a]}
   else if(type==='freelance'||(type==='l'&&a==='freelance')){const m=MW();m.freelance=m.ledger.freelance=v}
@@ -930,6 +1021,23 @@ document.addEventListener('submit',e=>{
     toast(`Added ${money(ev(d.amt))} · ${DAILY[UI.dCat]}${d.date.startsWith(UI.key)?'':' to '+keyLabel(d.date.slice(0,7))}`);
     render();document.querySelector('[data-k="q|amt"]').focus();
   }
+  if(f.id==='fSal'){
+    if(!has(d.amt))return toast('Enter the amount received','err');
+    OF().salary.push({id:uid(),date:d.date,amt:clean(d.amt),month:d.month.trim()});save();f.amt.value='';f.month.value='';
+    toast(`Salary added · ${money(ev(d.amt))}`);render();
+  }
+  if(f.id==='fWork'){
+    if(['transport','food','other'].some(k=>invalid(d[k])))return toast('Costs must be a number or sum','err');
+    const t=k=>d[k].trim(),no=Math.max(0,...OF().work.map(e=>+e.no||0))+1;
+    OF().work.push({id:uid(),no:pad(no),date:d.date,purpose:t('purpose'),from:t('from'),to:t('to'),mode:t('mode'),transport:clean(d.transport),food:clean(d.food),other:clean(d.other),remarks:t('remarks')});save();
+    ['purpose','from','to','mode','transport','food','other','remarks'].forEach(n=>f[n].value='');
+    toast('Work entry added');render();
+  }
+  if(f.id==='fPay'){
+    if(invalid(d.claim)||!has(d.received))return toast('Enter the amounts as a number or sum','err');
+    OF().pay.push({id:uid(),date:d.date,claim:clean(d.claim),received:clean(d.received),note:''});save();f.claim.value='';f.received.value='';
+    toast(`Payment added · ${money(ev(d.received))}`);render();
+  }
   if(f.id==='fMarket'){
     if(invalid(d.amt)||invalid(d.est))return toast('Price must be a number or sum','err');
     const amt=clean(d.amt),name=d.name.trim();
@@ -968,6 +1076,10 @@ const ACT={
   delAmt:id=>{const [eid,j]=id.split('|'),undo=snapshot();S.events.running.find(x=>x.id===eid).amounts.splice(+j,1);save();render();toast('Cost removed','',undo)},
   addPast:()=>{S.events.past.push({id:uid(),name:'',tk:'',npr:'',inr:''});save();render()},
   delPast:id=>removeFrom(S.events.past,id,'Row'),
+  oTab:id=>{UI.oTab=id;render()},
+  delSal:id=>removeFrom(OF().salary,id,'Salary row'),
+  delWork:id=>removeFrom(OF().work,id,'Work entry'),
+  delPay:id=>removeFrom(OF().pay,id,'Payment'),
   import:()=>$('#xlsIn').click(),
   restore:()=>$('#jsonIn').click(),
   backup:()=>{download(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),`budget-backup-${todayISO()}.json`);toast('Backup downloaded')},
@@ -976,12 +1088,12 @@ const ACT={
   setup:setupNext,
   report:async()=>{
     const d=$('#dlg');
-    const ok=await ask(`<h2>Print / Save PDF Report</h2><label class="block mb-2"><input type="radio" name="rt" value="month" ${UI.view==='annual'?'':'checked'}> Monthly statement — ${keyLabel(UI.key)}</label><label class="block"><input type="radio" name="rt" value="year" ${UI.view==='annual'?'checked':''}> Annual statement — ${UI.key.slice(0,4)}</label><p class="mut text-xs mt-3">In the print window choose "Save as PDF", paper A4 or Letter.</p>`,'Open print view');
+    const ok=await ask(`<h2>Print / Save PDF Report</h2><label class="block mb-2"><input type="radio" name="rt" value="month" ${['annual','office'].includes(UI.view)?'':'checked'}> Monthly statement — ${keyLabel(UI.key)}</label><label class="block"><input type="radio" name="rt" value="year" ${UI.view==='annual'?'checked':''}> Annual statement — ${UI.key.slice(0,4)}</label><label class="block mt-2"><input type="radio" name="rt" value="office" ${UI.view==='office'?'checked':''}> Office Finance statement</label><p class="mut text-xs mt-3">In the print window choose "Save as PDF", paper A4 or Letter.</p>`,'Open print view');
     if(!ok)return;const t=d.querySelector('input[name=rt]:checked').value;printReport(t);
   },
   exportMenu:async()=>{
     const d=$('#dlg');
-    const ok=await ask(`<h2>Export to Excel</h2>${[['ledger','Cost-Income.xlsx — dashboard, yearly sheets, events'],['tracker',`${MONTHS[+UI.key.slice(5,7)-1]} - ${UI.key.slice(0,4)}.xlsx — monthly expense tracker`],['bazaar','মাসিক-বাজার-খরচ.xlsx — market cost by year']].map(([v,n])=>`<label class="block mb-2"><input type="checkbox" name="x" value="${v}" checked> ${n}</label>`).join('')}`,'Download');
+    const ok=await ask(`<h2>Export to Excel</h2>${[['ledger','Cost-Income.xlsx — dashboard, yearly sheets, events'],['tracker',`${MONTHS[+UI.key.slice(5,7)-1]} - ${UI.key.slice(0,4)}.xlsx — monthly expense tracker`],['bazaar','মাসিক-বাজার-খরচ.xlsx — market cost by year'],['office','Office-Finance.xlsx — Salary and Support Work']].map(([v,n])=>`<label class="block mb-2"><input type="checkbox" name="x" value="${v}" checked> ${n}</label>`).join('')}`,'Download');
     if(!ok)return;exportExcel([...d.querySelectorAll('input[name=x]:checked')].map(x=>x.value));
   }
 };
@@ -1039,6 +1151,59 @@ function cdate(ws,a){
 }
 const lastRow=ws=>ws['!ref']?XLSX.utils.decode_range(ws['!ref']).e.r+1:0;
 
+/* Office Finance sheets. Dates there are a mix of text (15.10.2023) and Excel dates, and some
+   Excel dates have day and month the wrong way round (11 May typed, 5 November stored). */
+function officeDates(ws,cells,out){
+  const raw=cells.map(a=>{const v=ws[a]?.v;
+    if(typeof v==='number'&&v>30000&&v<110000)return{a,d:fromSerial(v),serial:true};
+    const m=String(v??'').trim().match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2}|\d{4})$/);
+    return{a,d:m?`${m[3].length===2?'20':''}${m[3]}-${pad(m[2])}-${pad(m[1])}`:cdate(ws,a)}});
+  const swappable=r=>r.serial&&+r.d.slice(8)<=12&&r.d.slice(8)!==r.d.slice(5,7);
+  let prev='';
+  return raw.map((r,i)=>{
+    if(!r.d)return '';
+    let d=r.d;
+    if(swappable(r)){
+      /* Swap only when the stored date breaks the order of the rows and the swapped one keeps it. */
+      const next=raw.slice(i+1).find(x=>x.d&&!swappable(x))?.d||'';
+      const fits=x=>x>=prev&&(!next||x<=next),other=`${d.slice(0,4)}-${d.slice(8)}-${d.slice(5,7)}`;
+      if(!fits(d)&&fits(other)){out.fixed.push(`${ws.sheetName} ${r.a}: ${d} read as ${other}`);d=other}
+    }
+    return prev=d;
+  });
+}
+const findRow=(ws,test)=>{for(let r=1;r<=Math.min(20,lastRow(ws));r++)if(test(r))return r;return 0};
+function parseSalary(ws,out){
+  const h=findRow(ws,r=>T(ws,'B'+r)==='Date'&&T(ws,'C'+r)==='Received');if(!h)return false;
+  const rows=[];for(let r=h+1;r<=lastRow(ws);r++)if(ws['B'+r]||ws['C'+r])rows.push(r);
+  const dates=officeDates(ws,rows.map(r=>'B'+r),out);
+  out.office.salary=rows.map((r,i)=>{const m=ws['D'+r];
+    /* a Month cell that Excel turned into a date is shown as "2023 October" again */
+    const month=typeof m?.v==='number'&&m.v>30000?`${fromSerial(m.v).slice(0,4)} ${MONTHS[+fromSerial(m.v).slice(5,7)-1]}`:T(ws,'D'+r);
+    return{id:uid(),date:dates[i],amt:cx(ws,'C'+r,out.warn),month}}).filter(e=>e.amt!=='');
+  out.check.push(['Total Earned',ws['I'+(h+4)]?.v,sum(out.office.salary.map(e=>nz(e.amt)))]);
+  return true;
+}
+function parseSupport(ws,out){
+  const h=findRow(ws,r=>T(ws,'B'+r)==='Date'&&/purpose/i.test(T(ws,'C'+r)));if(!h)return false;
+  const rows=[];for(let r=h+1;r<=lastRow(ws);r++)if(T(ws,'B'+r)||T(ws,'C'+r))rows.push(r);
+  const dates=officeDates(ws,rows.map(r=>'B'+r),out);
+  out.office.work=rows.map((r,i)=>({id:uid(),no:T(ws,'A'+r),date:dates[i],purpose:T(ws,'C'+r),from:T(ws,'E'+r),to:T(ws,'F'+r),mode:T(ws,'G'+r),
+    transport:cx(ws,'I'+r,out.warn),food:cx(ws,'J'+r,out.warn),other:cx(ws,'K'+r,out.warn),remarks:T(ws,'M'+r)}));
+  const p=findRow(ws,r=>T(ws,'R'+r)==='Date'&&T(ws,'T'+r)==='Received');
+  out.office.pay=[];
+  if(p){
+    const pr=[];for(let r=p+1;r<=lastRow(ws);r++)if(nz(ws['S'+r]?.v)||nz(ws['T'+r]?.v))pr.push(r);
+    const pd=officeDates(ws,pr.map(r=>'R'+r),out);
+    out.office.pay=pr.map((r,i)=>({id:uid(),date:pd[i],claim:cx(ws,'S'+r,out.warn),received:cx(ws,'T'+r,out.warn),note:pd[i]?'':T(ws,'R'+r)}));
+  }
+  const name=T(ws,'J4');if(name)out.office.company=name;
+  const total=label=>{for(let r=h+1;r<=lastRow(ws);r++)if(T(ws,'L'+r)===label)return ws['M'+r]?.v};
+  out.check.push(['Gross Total',total('Gross Total'),sum(out.office.work.map(lineTotal))]);
+  out.check.push(['Total Payment',total('Total Payment'),sum(out.office.pay.map(x=>nz(x.received)))]);
+  return true;
+}
+
 function parseWorkbook(wb,out,fname){
   let found=false;
   const home=wb.Sheets['Home'];
@@ -1046,6 +1211,9 @@ function parseWorkbook(wb,out,fname){
   for(const name of wb.SheetNames){
     const ws=wb.Sheets[name],year=/^\d{4}$/.test(name)?+name:0;
     if(name==='Events'){found=true;parseEvents(ws,out);continue}
+    ws.sheetName=name;
+    if(/^salary$/i.test(name.trim())&&parseSalary(ws,out)){found=true;continue}
+    if(/^support\s*work$/i.test(name.trim())&&parseSupport(ws,out)){found=true;continue}
     if(year&&T(ws,'B3').includes('তারিখ')){
       found=true;
       for(let c=8;c<=10;c++)if(T(ws,col(c)+'3'))out.cats[c-3]=T(ws,col(c)+'3');
@@ -1143,7 +1311,7 @@ function reconcile(old,inc,extra){
 }
 async function importFiles(files){
   if(!window.XLSX)return toast('The Excel library did not load. Check your internet connection and reload.','err');
-  const out={market:{},mn:{},ledger:{},tracker:{},list:[],events:null,cats:{},warn:[]};
+  const out={market:{},mn:{},ledger:{},tracker:{},list:[],events:null,cats:{},warn:[],office:{},fixed:[],check:[]};
   for(const f of files){
     try{
       const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer(),{type:'array'});
@@ -1151,7 +1319,8 @@ async function importFiles(files){
     }catch(e){console.error(e);out.warn.push(`${f.name}: could not be read (${e.message})`)}
   }
   const lk=Object.keys(out.ledger),mk=Object.keys(out.market),tk=Object.keys(out.tracker).filter(k=>{const t=out.tracker[k];return t.daily.length||t.hasAcc});
-  if(!lk.length&&!mk.length&&!tk.length&&!out.events&&!out.list.length)return toast(out.warn[0]||'Nothing to import was found','err');
+  const of=out.office,hasOffice=!!(of.salary||of.work);
+  if(!lk.length&&!mk.length&&!tk.length&&!out.events&&!out.list.length&&!hasOffice)return toast(out.warn[0]||'Nothing to import was found','err');
   const replaced=mk.reduce((n,k)=>n+M(k).market.filter(e=>clean(e.amt)!=='').length,0)+tk.reduce((n,k)=>n+(out.tracker[k].daily.length?M(k).daily.length:0),0);
   const li=(n,t)=>n?`<li>• ${t}</li>`:'';
   const ok=await ask(`<h2>Import preview</h2><ul>
@@ -1160,7 +1329,11 @@ async function importFiles(files){
     ${li(tk.length,`Daily tracker: ${tk.map(keyLabel).join(', ')}`)}
     ${li(out.list.length,`${out.list.length} expense rows (added)`)}
     ${li(out.events,`Events: ${out.events?.running.length} running, ${out.events?.past.length} past (replaces event list)`)}
+    ${li(of.salary,`Office Finance salary: ${of.salary?.length} receipts (replaces the salary list)`)}
+    ${li(of.work,`Office Finance support work: ${of.work?.length} entries, ${of.pay?.length} payments (replaces both lists)`)}
+    ${out.check.map(([n,file,app])=>li(true,typeof file!=='number'?`${n}: ${money(app)}`:r2(file)===app?`${n}: ${money(app)}, same as in the workbook`:`<span class="neg">${n}: ${money(app)} here, ${money(file)} in the workbook. Check before importing.</span>`)).join('')}
     </ul><p class="mut mt-2">Imported months replace the matching sections here${replaced?` (${replaced} entries are there now; matching ones keep their details)`:''}.</p>
+    ${out.fixed.length?`<details class="mt-2"><summary>${out.fixed.length} date(s) with day and month swapped back</summary><div class="mut text-xs" style="max-height:120px;overflow:auto">${out.fixed.map(esc).join('<br>')}</div></details>`:''}
     ${out.warn.length?`<details class="mt-2"><summary>${out.warn.length} warning(s)</summary><div class="mut text-xs" style="max-height:120px;overflow:auto">${out.warn.map(esc).join('<br>')}</div></details>`:''}`,'Import');
   if(!ok)return;
   const undo=snapshot();
@@ -1173,9 +1346,10 @@ async function importFiles(files){
     if(t.hasAcc){Object.keys(t.accounts).forEach(a=>{if(!S.settings.accounts.includes(a))S.settings.accounts.push(a)});m.accounts=t.accounts;m.nsave=t.nsave;m.freelance=t.freelance}});
   out.list.forEach(e=>{const m=MW(e.date.slice(0,7));if(!m.daily.some(x=>x.date===e.date&&x.cat===e.cat&&x.amt===e.amt&&x.note===e.note))m.daily.push({id:uid(),...e})});
   if(out.events)S.events=out.events;
+  Object.assign(OF(),of);
   save();
   if(tk.length){UI.key=tk.sort().pop();UI.date=''}
-  UI.view='overview';render();toast('Import complete','',undo);
+  UI.view=hasOffice&&!lk.length&&!mk.length&&!tk.length&&!out.events&&!out.list.length?'office':'overview';render();toast('Import complete','',undo);
 }
 $('#xlsIn').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(f.length)await importFiles(f)};
 $('#jsonIn').onchange=async e=>{
@@ -1355,10 +1529,34 @@ function bazaarBook(){
   if(items.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Month','Day of','Category','Item','Qty','Unit','Estimated','Actual','Payment method'],...items]),'Item Details');
   return wb;
 }
+/* Same layout and formulas as the Salary and Support Work sheets, so the file can be imported again. */
+function officeBook(){
+  const o=OF(),T_=officeTotals(),wb=XLSX.utils.book_new(),oldest=l=>byDate(l).reverse();
+  const day=(w,a,d)=>{if(d)w.set(a,toSerial(d),'dd-mmm-yy')};
+  const sal=oldest(o.salary),s=sheet(),sl=Math.max(58,3+sal.length);
+  s.set('B2','Salary Details');s.set('B3','Date');s.set('C3','Received');s.set('D3','Month');
+  sal.forEach((e,i)=>{const r=4+i;day(s,'B'+r,e.date);s.set('C'+r,A(e.amt));s.set('D'+r,e.month)});
+  s.set('I6','Total Earned');s.set('I7',F(`SUM(C4:C${sl})`,T_.earned));
+  XLSX.utils.book_append_sheet(wb,s.done([2,13,12,28,3,3,3,3,16],['B2:D2','I6:K6','I7:K8']),'Salary');
+  const work=oldest(o.work),pay=oldest(o.pay),w=sheet();
+  const last=Math.max(43,6+work.length),pl=Math.max(27,8+pay.length),gr=last+2;
+  w.set('J1','Balance Sheet for Support Work');w.set('J4',o.company);
+  ['ID','Date','Purpose/Work','','From','To','Medium of Travel','','Transport Cost','Food Bill','Purchase/Others','Total','Remarks'].forEach((h,i)=>w.set(col(i)+'6',h));
+  for(let r=7;r<=last;r++){const e=work[r-7];
+    if(e){w.set('A'+r,e.no);day(w,'B'+r,e.date);w.set('C'+r,e.purpose);w.set('E'+r,e.from);w.set('F'+r,e.to);w.set('G'+r,e.mode);w.set('I'+r,A(e.transport));w.set('J'+r,A(e.food));w.set('K'+r,A(e.other));w.set('M'+r,e.remarks)}
+    w.set('L'+r,F(`SUM(I${r}:K${r})`,e?lineTotal(e):0))}
+  w.set('R7','Office Payment Details');['Date','Current Total','Received','Balance'].forEach((h,i)=>w.set(col(17+i)+'8',h));
+  pay.forEach((p,i)=>{const r=9+i;if(p.date)day(w,'R'+r,p.date);else w.set('R'+r,p.note);w.set('S'+r,A(p.claim));w.set('T'+r,A(p.received));w.set('U'+r,F(`T${r}-S${r}`,nz(p.received)-nz(p.claim)))});
+  w.set('L'+gr,'Gross Total');w.set('M'+gr,F(`SUM(L7:L${last})`,T_.gross));
+  w.set('L'+(gr+1),'Total Payment');w.set('M'+(gr+1),F(`SUM(T9:T${pl})`,T_.received));
+  w.set('L'+(gr+2),'Balance');w.set('M'+(gr+2),F(`M${gr+1}-M${gr}`,T_.balance));
+  XLSX.utils.book_append_sheet(wb,w.done([5,12,30,2,12,12,16,2,14,10,15,14,14,2,2,2,2,22,13,10,10]),'Support Work');
+  return wb;
+}
 function exportExcel(which){
   if(!window.XLSX)return toast('The Excel library did not load. Check your internet connection and reload.','err');
   if(!which.length)return;
-  const make={ledger:[ledgerBook,'Cost-Income.xlsx'],tracker:[trackerBook,`${MONTHS[+UI.key.slice(5,7)-1]} - ${UI.key.slice(0,4)}.xlsx`],bazaar:[bazaarBook,'মাসিক-বাজার-খরচ.xlsx']};
+  const make={ledger:[ledgerBook,'Cost-Income.xlsx'],tracker:[trackerBook,`${MONTHS[+UI.key.slice(5,7)-1]} - ${UI.key.slice(0,4)}.xlsx`],bazaar:[bazaarBook,'মাসিক-বাজার-খরচ.xlsx'],office:[officeBook,'Office-Finance.xlsx']};
   try{which.forEach((w,i)=>setTimeout(()=>XLSX.writeFile(make[w][0](),make[w][1]),i*600));toast(`Exporting ${which.length} workbook${which.length>1?'s':''}…`)}
   catch(e){console.error(e);toast('Export failed: '+e.message,'err')}
 }
@@ -1366,7 +1564,7 @@ function exportExcel(which){
 /* ================= report ================= */
 const tbl=(head,rows,right=[])=>`<table><thead><tr>${head.map((h,i)=>`<th class="${right.includes(i)?'r':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr class="${r.tot?'tot':''}">${r.map((c,i)=>`<td class="${right.includes(i)?'r':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 const tot=a=>(a.tot=true,a);
-const rHead=(period)=>`<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #111;padding-bottom:6px"><div><div style="font-size:9pt;font-weight:700">Arup's Finance Tracker</div><h1>Monthly Budget &amp; Expenditure Statement</h1><div style="font-size:12pt">${period}</div></div><div style="font-size:8.5pt">Generated ${new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'})}</div></div>`;
+const rHead=(period,title='Monthly Budget &amp; Expenditure Statement')=>`<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #111;padding-bottom:6px"><div><div style="font-size:9pt;font-weight:700">Arup's Finance Tracker</div><h1>${title}</h1><div style="font-size:12pt">${period}</div></div><div style="font-size:8.5pt">Generated ${new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'})}</div></div>`;
 const rKpis=list=>`<div class="kpis">${list.map(([n,v])=>`<div><span>${n}</span><b>${v}</b></div>`).join('')}</div>`;
 const rSign=p=>`<div class="keep"><div style="margin-top:14px;font-size:9pt">End of statement · ${p}</div><div class="sign"><div>Prepared by / date</div><div>Reviewed by / date</div></div></div>`;
 function budgetRows(list,m){
@@ -1396,11 +1594,18 @@ function yearReport(y){
   <h3>2. Tracked Separately &amp; House Bills</h3>${tbl(['Month','Marriage','Medical','Abhiraj (Son)','Electric Recharge'],[...A_.rows.map((r,i)=>[MONTHS[i],money(r.marriage),money(r.medical),money(r.son),money(r.electric)]),tot(['Year Total',money(A_.tot.marriage),money(A_.tot.medical),money(A_.tot.son),money(A_.tot.electric)])],[1,2,3,4])}
   <h3>3. Market Cost &amp; Daily Expenditure</h3>${tbl(['Month',...mc.map(c=>esc(c.n)),'মোট','Daily'],[...B.months.map((x,i)=>[MONTHS[i],...mc.map(c=>money(x.c[c.i])),money(x.total),money(x.daily)]),tot(['Year Total',...mc.map(c=>money(B.c[c.i])),money(B.total),money(B.daily)])],[...Array(mc.length+2)].map((_,i)=>i+1))}`+rSign(y);
 }
+function officeReport(){
+  const o=OF(),t=officeTotals(),m=v=>money(nz(v)),old=l=>byDate(l).reverse();
+  return rHead(esc(o.company)+' · all entries','Office Finance Statement')+rKpis([['Total Earned (Salary)',money(t.earned)],['Gross Total',money(t.gross)],['Total Payment',money(t.received)],['Balance',money(t.balance)]])+
+  `<h3>1. Salary Details</h3>${tbl(['Date','Month','Received'],[...old(o.salary).map(e=>[e.date,esc(e.month),m(e.amt)]),tot(['Total Earned','',money(t.earned)])],[2])}
+  <h3>2. Support Work</h3>${tbl(['ID','Date','Purpose/Work','From','To','Medium','Transport','Food','Purchase','Total'],[...old(o.work).map(e=>[esc(e.no||''),e.date,esc(e.purpose),esc(e.from),esc(e.to),esc(e.mode),m(e.transport),m(e.food),m(e.other),money(lineTotal(e))]),tot(['','Gross Total','','','','','','','',money(t.gross)])],[6,7,8,9])}
+  <h3>3. Office Payment Details</h3>${tbl(['Date','Current Total','Received','Balance'],[...old(o.pay).map(p=>[p.date||esc(p.note),m(p.claim),m(p.received),money(r2(nz(p.received)-nz(p.claim)))]),tot(['Total Payment',money(t.claimed),money(t.received),money(r2(t.received-t.claimed))])],[1,2,3])}`+rSign('Office Finance');
+}
 let reportType=null;
-function buildReport(type){$('#report').innerHTML=type==='year'?yearReport(+UI.key.slice(0,4)):monthReport(UI.key);
-  document.title=type==='year'?`Annual Statement ${UI.key.slice(0,4)}`:`Budget Statement ${keyLabel(UI.key)}`}
+function buildReport(type){$('#report').innerHTML=type==='office'?officeReport():type==='year'?yearReport(+UI.key.slice(0,4)):monthReport(UI.key);
+  document.title=type==='office'?'Office Finance Statement':type==='year'?`Annual Statement ${UI.key.slice(0,4)}`:`Budget Statement ${keyLabel(UI.key)}`}
 function printReport(type){reportType=type;buildReport(type);setTimeout(()=>window.print(),100)}
-window.addEventListener('beforeprint',()=>buildReport(reportType||(UI.view==='annual'?'year':'month')));
+window.addEventListener('beforeprint',()=>buildReport(reportType||(UI.view==='annual'?'year':UI.view==='office'?'office':'month')));
 window.addEventListener('afterprint',()=>{reportType=null;document.title='Budget & Expenditure Dashboard'});
 
 /* ================= sample data (invented figures) ================= */
