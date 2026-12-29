@@ -867,7 +867,6 @@ function officeSalary(o,T){
       <input name="amt" data-k="q|samt" placeholder="Received" aria-label="Received" required>
       <input name="month" data-k="q|smonth" placeholder="For month, e.g. 2026 December" aria-label="For month" required>
       <button class="btn pri"><i data-lucide="plus"></i>Add salary</button></div></form>
-  <div class="card mt-3"><h2>Salary received by year</h2><div class="chart"><canvas id="cSal"></canvas></div></div>
   <div class="grid lg:grid-cols-3 gap-3 mt-3 items-start">
     <div class="card lg:col-span-2"><h2>Salary Details</h2><div class="tw"><table class="t"><thead><tr><th>Date</th><th class="r">Received</th><th>Month</th><th></th></tr></thead><tbody>
       ${byDate(o.salary).map(e=>`<tr><td>${inp(`of|salary|${e.id}|date`,e.date,'type="date" aria-label="Date received"')}</td><td>${totInp(`of|salary|${e.id}|amt`,e.amt,'Received')}</td><td style="min-width:190px">${inp(`of|salary|${e.id}|month`,e.month,'aria-label="For month"')}</td><td>${delBtn('delSal',e.id)}</td></tr>`).join('')}
@@ -901,8 +900,7 @@ function officeWork(o,T){
       ${byDate(o.pay).map(p=>{const b=r2(nz(p.received)-nz(p.claim));return `<tr><td>${inp(`of|pay|${p.id}|date`,p.date,`type="date" aria-label="Payment date"`)}${p.note?`<div class="text-xs mut">${esc(p.note)}</div>`:''}</td><td>${totInp(`of|pay|${p.id}|claim`,p.claim,'Current Total')}</td><td>${totInp(`of|pay|${p.id}|received`,p.received,'Received')}</td><td class="r num ${signCls(b)}">${money(b)}</td><td>${delBtn('delPay',p.id)}</td></tr>`}).join('')}
       <tr class="tot"><td>Total</td><td class="r num">${money(T.claimed)}</td><td class="r num">${money(T.received)}</td><td class="r num ${signCls(r2(T.received-T.claimed))}">${money(r2(T.received-T.claimed))}</td><td></td></tr></tbody></table></div></div>
     <div class="card"><h2>Settlement</h2><table class="t"><tbody><tr><td>Gross Total</td><td class="r num">${money(T.gross)}</td></tr><tr><td>Total Payment</td><td class="r num">${money(T.received)}</td></tr><tr class="tot"><td>Balance</td><td class="r num ${signCls(T.balance)}">${money(T.balance)}</td></tr></tbody></table>
-      ${T.claimed!==T.gross?`<p class="text-xs mut mt-2">The “Current Total” column adds up to ${money(T.claimed)}, but the work log adds up to ${money(T.gross)}. So the payment rows' Balance total differs from the settlement Balance, as it does in the workbook.</p>`:''}
-      <div class="chart mt-3"><canvas id="cWork"></canvas></div></div>
+      ${T.claimed!==T.gross?`<p class="text-xs mut mt-2">The “Current Total” column adds up to ${money(T.claimed)}, but the work log adds up to ${money(T.gross)}. So the payment rows' Balance total differs from the settlement Balance, as it does in the workbook.</p>`:''}</div>
   </div>`;
 }
 
@@ -927,12 +925,6 @@ function drawCharts(){
   const base=(extra={})=>({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
     plugins:{legend:{position:'bottom',labels:{boxWidth:10,boxHeight:10}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${money(c.raw)}`}}},
     scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:css('--grid')},ticks:{callback:v=>fmtN(v)}}},...extra});
-  if(UI.view==='office'){
-    const bar=(label,data,c)=>({label,data,backgroundColor:css(c),borderColor:css('--card'),borderWidth:{top:1},borderRadius:4,maxBarThickness:36});
-    if(UI.oTab==='salary'){const y=officeYears(OF().salary,e=>nz(e.amt));make('cSal',{type:'bar',data:{labels:y.map(x=>x[0]),datasets:[bar('Salary received',y.map(x=>sum(x[1])),'--s1')]},options:base()})}
-    else{const y=officeYears(OF().work,e=>e),o=base();o.scales.x.stacked=o.scales.y.stacked=true;
-      make('cWork',{type:'bar',data:{labels:y.map(x=>x[0]),datasets:[['Transport','transport','--s1'],['Food','food','--s2'],['Purchase/Others','other','--s3']].map(([n,f,c])=>bar(n,y.map(x=>sum(x[1].map(e=>nz(e[f])))),c))},options:o})}
-  }
   if(UI.view==='annual'){
     const A=yearLedger(+UI.key.slice(0,4));
     const s=(label,k,c)=>({label,data:A.rows.map(r=>r[k]),backgroundColor:css(c),borderColor:css('--card'),borderWidth:{left:1,right:1},borderRadius:4,maxBarThickness:24});
