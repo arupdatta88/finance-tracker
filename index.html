@@ -551,8 +551,11 @@ const defDate=(k=UI.key)=>todayISO().startsWith(k)?todayISO():k+'-01';
 /* Cost-Income: blank stays blank, exactly like the IF(COUNT(...)=0,"",...) formulas */
 /* One freelance figure per month, edited from both Daily Expenditure and Cost-Income. The Cost-Income value wins; months that only have the daily one keep it. */
 const freelanceOf=m=>m.ledger?.freelance??m.freelance??'';
+/* Personal cost is Daily Expenditure's Total Spent. Months with no daily entries keep the figure typed or imported in Cost-Income. */
+const fromDaily=m=>m.daily.some(e=>has(e.amt));
+const personalOf=m=>fromDaily(m)?String(dailyTotal(m)):m.ledger?.personal??'';
 function ledger(m){
-  const l={...m.ledger,freelance:freelanceOf(m)},v=k=>has(l[k])?ev(l[k]):null;
+  const l={...m.ledger,freelance:freelanceOf(m),personal:personalOf(m)},v=k=>has(l[k])?ev(l[k]):null;
   const o={};LEDGER.forEach(([k])=>o[k]=v(k));
   const any=(...k)=>k.some(x=>o[x]!==null);
   o.income=any('salary','freelance')?sum([o.salary,o.freelance]):null;
@@ -773,7 +776,7 @@ V.market=()=>{
 };
 
 V.budget=()=>{
-  const m=M(),L=ledger(m),l={...m.ledger,freelance:freelanceOf(m)};
+  const m=M(),L=ledger(m),l={...m.ledger,freelance:freelanceOf(m),personal:personalOf(m)};
   const block=(title,list)=>{
     let tb=0,ts=0,any=false;
     const rows=list.map(b=>{const s=b.spent(m),lim=has(m.budgets[b.k])?ev(m.budgets[b.k]):null,p=lim?s/lim:(lim===0&&s?Infinity:null),st=p===null?null:status(p);
@@ -784,9 +787,9 @@ V.budget=()=>{
   };
   const f=(k,n)=>`<label class="block"><span class="kl">${n}</span>${amtInp('l|'+k,l[k],n).replace('<input ','<input class="w-full" ')}</label>`;
   return `<div class="card"><h2>Income, Cost &amp; Savings — ${keyLabel(UI.key)}</h2>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${f('salary','Salary / Other')}${f('freelance','Freelance')}${f('home','Home')}${f('personal','Personal')}</div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${f('salary','Salary / Other')}${f('freelance','Freelance')}${f('home','Home')}${fromDaily(m)?`<label class="block"><span class="kl">Personal</span><input class="w-full" value="${esc(money(dailyTotal(m)))}" style="text-align:right" title="Total Spent from Daily Expenditure" aria-label="Personal, from Daily Expenditure" readonly></label>`:f('personal','Personal')}</div>
     <div class="grid grid-cols-3 gap-3 mt-3">${[['Total Income',L.income],['Total Cost',L.cost],['Savings',L.savings]].map(([n,v])=>`<div><div class="kl">${n}</div><div class="kpi ${signCls(v)}">${money(v)}</div></div>`).join('')}</div>
-    <div class="mut text-xs mt-2">From your logs this month: Market ${money(marketTotal(m))} · Daily ${money(dailyTotal(m))}. As in your workbook, these are not added to Home or Personal automatically.</div>
+    <div class="mut text-xs mt-2">From your logs this month: Market ${money(marketTotal(m))} · Daily ${money(dailyTotal(m))}. ${fromDaily(m)?'Personal is the Daily Expenditure Total Spent; change it on the Daily Expenditure page.':'Personal fills in from Daily Expenditure once this month has daily entries.'} Market is not added to Home or Personal.</div>
     <h2 class="mt-4">Tracked separately <span class="mut font-normal">(not subtracted from Savings)</span></h2>
     <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">${f('marriage','Marriage')}${f('medical','Medical')}${f('son','Abhiraj (Son)')}</div>
     <h2 class="mt-4">House bills &amp; note</h2>
@@ -1412,7 +1415,7 @@ function ledgerBook(){
     ['Marriage','Medical','Abhiraj (Son)','Rent Paid (বাসা ভাড়া)','Electric Recharge'].forEach((h,i)=>w.set(col(9+i)+'7',h));
     MONTHS.forEach((n,i)=>{const r=8+i,l=M(`${a.y}-${pad(i+1)}`).ledger,v=a.rows[i];
       w.set('B'+r,n);w.set('C'+r,A(l.salary));w.set('D'+r,A(freelanceOf(M(`${a.y}-${pad(i+1)}`))));w.set('E'+r,F(`IF(COUNT(C${r}:D${r})=0,"",SUM(C${r}:D${r}))`,v.income));
-      w.set('F'+r,A(l.home));w.set('G'+r,A(l.personal));w.set('H'+r,F(`IF(COUNT(F${r}:G${r})=0,"",SUM(F${r}:G${r}))`,v.cost));
+      w.set('F'+r,A(l.home));w.set('G'+r,A(personalOf(M(`${a.y}-${pad(i+1)}`))));w.set('H'+r,F(`IF(COUNT(F${r}:G${r})=0,"",SUM(F${r}:G${r}))`,v.cost));
       w.set('I'+r,F(`IF(COUNT(C${r}:D${r},F${r}:G${r})=0,"",SUM(C${r}:D${r})-SUM(F${r}:G${r}))`,v.savings));
       w.set('J'+r,A(l.marriage));w.set('K'+r,A(l.medical));w.set('L'+r,A(l.son));if(l.rent)w.set('M'+r,toSerial(l.rent),'dd-mmm-yy');w.set('N'+r,A(l.electric));w.set('O'+r,l.note||'')});
     w.set('B20','Year Total');w.set('B21','Monthly Average');
