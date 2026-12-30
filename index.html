@@ -660,13 +660,12 @@ V.overview=()=>{
   const empty=!Object.keys(S.months).length;
   return `${empty?`<div class="card mb-4 flex flex-wrap gap-3 items-center"><div class="flex-1 min-w-[220px]"><b>Start with your spreadsheets.</b><div class="mut">Import your three workbooks, or explore with made-up sample data. Everything stays in this browser.</div></div><button class="btn pri" data-act="import"><i data-lucide="upload"></i>Import Excel / CSV</button><button class="btn" data-act="sample">Load Sample Data</button></div>`:''}
   <h2>Spent this month</h2>
-  <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+  <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
    ${kpi('Medical',money(L.medical||0),`Previous month ${money(p.L.medical||0)}`)}
    ${kpi('Marriage',money(L.marriage||0),`Previous month ${money(p.L.marriage||0)}`)}
    ${kpi('Abhiraj (Son)',money(L.son||0),`Previous month ${money(p.L.son||0)}`)}
    ${kpi('Market Cost',money(t.market),`Previous month ${money(p.market)}`)}
    ${kpi('Daily Expenditure',money(t.daily),`Previous month ${money(p.daily)}`)}
-   ${kpi('Market + Daily',money(t.spent),t.budget===null?'No budget set':`Budget ${money(t.budget)}`,t.budget!==null&&t.spent>t.budget?'neg':'')}
   </div>
   <h2 class="sec">Income &amp; savings</h2>
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
