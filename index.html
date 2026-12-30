@@ -40,7 +40,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);ou
 .brand b{display:block;font-size:19px;font-weight:800;background:linear-gradient(90deg,#e8622f,#d93d77,#6c4fe0);-webkit-background-clip:text;background-clip:text;color:transparent}
 :root.dark .brand b{background-image:linear-gradient(90deg,#ff9d5c,#ff6fa0,#a48fff)}
 @media(min-width:768px){.brand{padding:6px 6px 18px;margin-bottom:8px;border-bottom:1px solid var(--line)}.brand span{display:block}}
-.top{background:var(--page);border-color:var(--line)}
+.top{background:var(--page);border-color:var(--line);justify-content:flex-end}
 @media(min-width:768px){.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--page) 92%,transparent);backdrop-filter:blur(10px)}}
 .nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:4px;cursor:pointer;color:var(--mut);font-weight:500;background:none;border:0;white-space:nowrap;text-align:left}
 .nav:hover{color:var(--ink);background:var(--soft)}
@@ -63,7 +63,8 @@ table.t select option{background:var(--card)}
 table.t tr.tot td{font-weight:700;background:var(--soft)}
 table.t tr.wk td{background:color-mix(in srgb,var(--warn) 7%,transparent)}
 table.t tr.now td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
-.accts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.accts{display:flex;flex-wrap:wrap;gap:10px}
+.accts>.acct{flex:1 1 170px}
 .acct{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--page);min-width:0}
 .acct.out{border-style:dashed;background:transparent}
 .acct .kl{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 6px;overflow-wrap:anywhere}
@@ -79,7 +80,19 @@ table.t tr.now td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .sum3>div{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--c,var(--line));border-radius:8px;padding:12px 14px;box-shadow:var(--shadow);min-width:0}
 .grp{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:20px 0 8px}
 .grp h2{margin:0}
-.flds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px;align-items:start}
+.flds{display:flex;flex-wrap:wrap;gap:12px}
+.flds>.fld{flex:1 1 230px}
+/* Card rows: a set number per line, and whatever is left on the last line stretches to fill it. */
+.fill{display:flex;flex-wrap:wrap;gap:12px}
+.fill>*{flex:1 1 calc(50% - 12px);min-width:0}
+@media(min-width:768px){.fill.to3>*,.fill.to5>*{flex-basis:calc(33.333% - 12px)}.fill.to2>*{flex-basis:calc(50% - 12px)}}
+@media(min-width:1024px){.fill.to4>*{flex-basis:calc(25% - 12px)}}
+@media(min-width:1280px){.fill.to5>*{flex-basis:calc(20% - 12px)}}
+/* Entry form whose fields fill every line */
+.frm{display:flex;flex-wrap:wrap;gap:8px}
+.frm>*{flex:1 1 150px}.frm>.col-span-2{flex:2 1 300px}
+/* Market quick add on one line: the date needs more room than quantity or unit */
+@media(min-width:1280px){#fMarket .mrow{grid-template-columns:2fr .7fr .9fr 1.1fr 1.1fr 1.7fr 1fr}#fMarket .mrow>*{grid-column:auto}}
 .fld{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0;box-shadow:var(--shadow)}
 .fld:focus-within{border-color:var(--c)}
 .fh{display:flex;align-items:center;gap:10px}
@@ -139,7 +152,8 @@ dialog::backdrop{background:#0007}
  .parts button{min-height:34px}
  .title{font-size:24px;margin-bottom:14px}
  .kpi{font-size:20px}
- .accts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .accts{gap:8px}
+ .accts>.acct{flex-basis:calc(50% - 8px)}
  .acct{padding:8px}
  .acct .adj{flex-wrap:wrap;gap:6px}
  .acct .adj input{flex:1 0 100%;width:100%}
@@ -660,7 +674,7 @@ V.overview=()=>{
   const empty=!Object.keys(S.months).length;
   return `${empty?`<div class="card mb-4 flex flex-wrap gap-3 items-center"><div class="flex-1 min-w-[220px]"><b>Start with your spreadsheets.</b><div class="mut">Import your three workbooks, or explore with made-up sample data. Everything stays in this browser.</div></div><button class="btn pri" data-act="import"><i data-lucide="upload"></i>Import Excel / CSV</button><button class="btn" data-act="sample">Load Sample Data</button></div>`:''}
   <h2>Spent this month</h2>
-  <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+  <div class="fill to5">
    ${kpi('Medical',money(L.medical||0),`Previous month ${money(p.L.medical||0)}`)}
    ${kpi('Marriage',money(L.marriage||0),`Previous month ${money(p.L.marriage||0)}`)}
    ${kpi('Abhiraj (Son)',money(L.son||0),`Previous month ${money(p.L.son||0)}`)}
@@ -668,7 +682,7 @@ V.overview=()=>{
    ${kpi('Daily Expenditure',money(t.daily),`Previous month ${money(p.daily)}`)}
   </div>
   <h2 class="sec">Income &amp; savings</h2>
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+  <div class="fill to4">
    ${kpi('Total Income',money(L.income),'Salary / Other + Freelance')}
    ${kpi('Total Cost',money(L.cost),'Home + Personal')}
    ${kpi('Savings',money(L.savings),L.income?`${pct(L.savings/L.income)} of income`:'Total Income − Total Cost',signCls(L.savings))}
@@ -728,7 +742,7 @@ V.daily=()=>{
     <td><select data-k="d|${e.id}|cat">${opts(Object.entries(DAILY),e.cat)}</select></td>
     <td><select data-k="d|${e.id}|method">${methodOpts(e.method)}</select></td>
     <td>${amtInp(`d|${e.id}|amt`,e.amt,'Amount')}</td><td class="del">${delBtn('delD',e.id)}</td></tr>`).join('');
-  return `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+  return `<div class="fill to4">
     ${kpi('Total Spent',money(tot),'Transport + Food + Other/Purchase')}
     ${kpi('Average per Spending Day',money(days?r2(tot/days):0),`${days} spending day${days===1?'':'s'}`)}
     ${kpi('Money in Accounts (BDT)',money(accTotal(m)))}
@@ -737,12 +751,12 @@ V.daily=()=>{
   <form class="card mt-3" id="fDaily" autocomplete="off">
     <h2>Quick entry <span class="mut font-normal">— type and press Enter</span></h2>
     ${pills(Object.entries(DAILY),UI.dCat,'dCat')}
-    <div class="grid grid-cols-2 md:grid-cols-6 gap-2 mt-3">
-      <input name="amt" data-k="q|amt" placeholder="Amount (e.g. 120+40)" style="font-size:20px;font-weight:600" class="col-span-2 md:col-span-1" aria-label="Amount" required>
+    <div class="grid grid-cols-2 xl:grid-cols-6 gap-2 mt-3">
+      <input name="amt" data-k="q|amt" placeholder="Amount (e.g. 120+40)" style="font-size:20px;font-weight:600" class="col-span-2 xl:col-span-1" aria-label="Amount" required>
       <input name="note" data-k="q|note" placeholder="Item / description" class="col-span-2" aria-label="Description">
       <select name="method" data-k="q|method" aria-label="Payment method">${methodOpts(UI.method)}</select>
       <input name="date" data-k="q|date" type="date" value="${UI.date||defDate()}" aria-label="Date" required>
-      <button class="btn pri col-span-2 md:col-span-1"><i data-lucide="plus"></i>Add expense</button>
+      <button class="btn pri col-span-2 xl:col-span-1"><i data-lucide="plus"></i>Add expense</button>
     </div>
   </form>
   <section class="card mt-3">
@@ -770,7 +784,7 @@ V.market=()=>{
     <td data-l="Payment"><select data-k="m|${e.id}|method">${methodOpts(e.method)}</select></td>
     <td data-l="Repeat"><input type="checkbox" data-k="m|${e.id}|rec" ${e.rec?'checked':''} aria-label="Repeat every month" style="width:auto"></td>
     <td class="del">${delBtn('delM',e.id)}</td></tr>`).join('');
-  return `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+  return `<div class="fill to4">
     ${kpi('এই মাসের খরচ · Selected month',money(marketTotal(m)))}
     ${kpi('গত মাসের খরচ · Previous month',money(marketTotal(M(shiftKey(UI.key,-1)))))}
     ${kpi(`এই বছরের খরচ · ${y}`,money(Y.total))}
@@ -779,7 +793,7 @@ V.market=()=>{
   <form class="card mt-3" id="fMarket" autocomplete="off">
     <h2>Quick add <span class="mut font-normal">— leave Actual empty to put it on the shopping list</span></h2>
     ${pills(cats().map(c=>[c.i,c.n]),UI.mCat,'mCat')}
-    <div class="grid grid-cols-2 md:grid-cols-8 gap-2 mt-3">
+    <div class="mrow grid grid-cols-2 gap-2 mt-3">
       <input name="name" data-k="q|name" placeholder="Item (optional)" class="col-span-2" aria-label="Item">
       <input name="qty" data-k="q|qty" placeholder="Qty" aria-label="Quantity">
       <input name="unit" data-k="q|unit" placeholder="Unit (kg)" aria-label="Unit">
@@ -793,7 +807,7 @@ V.market=()=>{
   <div class="card mt-3"><div class="flex justify-between flex-wrap gap-2 mb-2"><h2>Monthly Market List</h2>${modeTabs(UI.mMode,'mMode')}</div>
     ${UI.mMode==='grid'?grid('m'):rows?`<div class="tw"><table class="t cards market"><thead><tr><th>Date</th><th>Item</th><th>Category</th><th>Qty</th><th>Unit</th><th class="r">Estimated</th><th class="r">Actual</th><th>Payment</th><th>Repeat</th><th></th></tr></thead><tbody>${rows}<tr class="tot"><td colspan="5">মোট · Total</td><td class="r num" data-l="Estimated">${money(sum(m.market.map(e=>nz(e.est))))}</td><td class="r num" data-l="Actual">${money(marketTotal(m))}</td><td colspan="3"></td></tr></tbody></table></div>`:'<div class="mut py-6 text-center">No market items this month yet.</div>'}
   </div>
-  <div class="card mt-3"><h2>Category subtotals</h2><div class="grid grid-cols-2 md:grid-cols-5 gap-3">${cats().map(c=>`<div><div class="kl">${esc(c.n)}</div><div class="text-lg font-semibold num">${money(marketTotal(m,e=>+e.cat===c.i))}</div></div>`).join('')}</div></div>
+  <div class="card mt-3"><h2>Category subtotals</h2><div class="fill to5">${cats().map(c=>`<div><div class="kl">${esc(c.n)}</div><div class="text-lg font-semibold num">${money(marketTotal(m,e=>+e.cat===c.i))}</div></div>`).join('')}</div></div>
   <div class="card mt-3"><h2>নতুন খাতের নাম · Extra categories (slots 6–8)</h2><div class="grid md:grid-cols-3 gap-2">${[5,6,7].map(i=>inp('cat|'+i,S.settings.marketCats[i],`placeholder="Category ${i+1} name" aria-label="Extra category ${i+1}"`)).join('')}</div></div>`;
 };
 
@@ -807,7 +821,7 @@ const partsOf=x=>{const s=plainSum(x);return /^-?(\d*\.?\d+)([+\-](\d*\.?\d+))*$
 function ledgerCard(k,raw,prev,auto){
   const [icon,color,repeat]=FIELD[k],name=fieldName(k),parts=partsOf(raw),v=ev(raw),total=v===null||isNaN(v)?raw??'':String(v);
   const head=`<div class="fh"><i data-lucide="${icon}"></i><div><label for="l_${k}">${name}</label><small>${auto!==null?'From Daily Expenditure':prev===null?'Nothing last month':'Last month '+money(prev)}</small></div></div>`;
-  if(auto!==null)return `<div class="fld" style="--c:var(${color})">${head}<div class="money"><span>${CURS[S.settings.currency]}</span><input id="l_${k}" value="${auto}" readonly></div><button type="button" class="btn" data-act="view" data-id="daily">Add or change in Daily Expenditure</button></div>`;
+  if(auto!==null)return `<div class="fld" style="--c:var(${color})">${head}<div class="money"><span>${CURS[S.settings.currency]}</span><input id="l_${k}" value="${auto}" readonly></div><button type="button" class="btn" data-act="view" data-id="daily">Open Daily Expenditure</button></div>`;
   return `<div class="fld" style="--c:var(${color})">${head}
     <div class="money"><span>${CURS[S.settings.currency]}</span><input id="l_${k}" data-k="l|${k}" data-x="${esc(raw??'')}" data-t="${esc(total)}" value="${esc(total)}" placeholder="0" inputmode="text"></div>
     <div class="addrow"><input data-k="adj|l|${k}" inputmode="decimal" placeholder="Add amount" aria-label="Amount to add to ${name}"><button type="button" class="btn" data-act="addL" data-id="${k}" aria-label="Add to ${name}"><i data-lucide="plus"></i>Add</button></div>
@@ -862,7 +876,7 @@ V.annual=()=>{
   const all=dataYears().map(x=>({y:x,...yearLedger(x)}));
   const g=k=>sum(all.map(a=>a.tot[k]));
   const mc=cats();
-  return `<div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+  return `<div class="fill to5">
     ${kpi(`Income ${y}`,money(A.tot.income))}${kpi('Budget (limits set)',money(B.budget||null))}${kpi('Market Cost',money(B.total))}${kpi('Daily Spend',money(B.daily))}${kpi('Annual Savings',money(A.tot.savings),A.rate===null?'':pct(A.rate)+' savings rate',signCls(A.tot.savings))}
   </div>
   <div class="card mt-3"><h2>Income, cost and savings by month — ${y}</h2><div class="chart"><canvas id="cYear"></canvas></div></div>
@@ -887,11 +901,11 @@ function eventTotals(){
 }
 V.events=()=>{
   const T=eventTotals(),E=S.events,tk=n=>n?fmtN(n):'0';
-  return `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+  return `<div class="fill to4">
     ${kpi('Running &amp; New (TK)',money(T.run.TK))}${kpi('Past Events (TK)',money(T.past.TK))}${kpi('All Events (TK)',money(T.all.TK))}${kpi('All Events, other currencies',`<span class="text-lg">NPR ${tk(T.all.NPR)}<br>INR ${tk(T.all.INR)}</span>`)}
   </div>
   <div class="flex justify-between items-center mt-4 mb-2"><h2 class="!mb-0">Running &amp; New Events</h2><button class="btn pri" data-act="addEvent"><i data-lucide="plus"></i>New event</button></div>
-  <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-3">${E.running.map((e,i)=>`<div class="card">
+  <div class="fill to3">${E.running.map((e,i)=>`<div class="card">
      <div class="flex gap-2">${inp(`ev|${e.id}|name`,e.name,'placeholder="Event name" class="flex-1" aria-label="Event name"')}<select data-k="ev|${e.id}|currency">${opts([['TK','TK'],['NPR','NPR'],['INR','INR']],e.currency)}</select>${delBtn('delEvent',e.id)}</div>
      <div class="kpi mt-2">${fmtN(T.running[i])} <span class="text-sm mut">${e.currency}</span></div>
      <div class="flex flex-wrap gap-2 mt-2">${e.amounts.map((a,j)=>`<button class="pill" title="Remove this cost" data-act="delAmt" data-id="${e.id}|${j}">${esc(a)} ×</button>`).join('')}</div>
@@ -904,7 +918,7 @@ V.events=()=>{
 
 V.office=()=>{
   const o=OF(),T=officeTotals(),tab=UI.oTab;
-  const head=`<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+  const head=`<div class="fill to4">
     ${kpi('Total Earned',money(T.earned),`Salary · ${o.salary.length} receipts`)}
     ${kpi('Support Work · Gross Total',money(T.gross),'Transport + Food + Purchase/Others')}
     ${kpi('Total Payment',money(T.received),'Received for support work')}
@@ -924,7 +938,7 @@ function officeSalary(o,T){
       <input name="amt" data-k="q|samt" placeholder="Received" aria-label="Received" required>
       <input name="month" data-k="q|smonth" placeholder="For month, e.g. 2026 December" aria-label="For month" required>
       <button class="btn pri"><i data-lucide="plus"></i>Add salary</button></div></form>
-  <div class="grid lg:grid-cols-3 gap-3 mt-3 items-start">
+  <div class="grid lg:grid-cols-3 gap-3 mt-3">
     <div class="card lg:col-span-2"><h2>Salary Details</h2><div class="tw"><table class="t"><thead><tr><th>Date</th><th class="r">Received</th><th>Month</th><th></th></tr></thead><tbody>
       ${byDate(o.salary).map(e=>`<tr><td>${inp(`of|salary|${e.id}|date`,e.date,'type="date" aria-label="Date received"')}</td><td>${totInp(`of|salary|${e.id}|amt`,e.amt,'Received')}</td><td style="min-width:190px">${inp(`of|salary|${e.id}|month`,e.month,'aria-label="For month"')}</td><td>${delBtn('delSal',e.id)}</td></tr>`).join('')}
       <tr class="tot"><td>Total Earned</td><td class="r num">${money(T.earned)}</td><td></td><td></td></tr></tbody></table></div></div>
@@ -939,7 +953,7 @@ function officeWork(o,T){
   const col=f=>money(sum(o.work.map(e=>nz(e[f]))));
   const q=(n,label,extra='')=>`<input name="${n}" data-k="q|w${n}" placeholder="${label}" aria-label="${label}" ${extra}>`;
   return `<div class="card"><div class="eyebrow">${esc(o.company)}</div><h2>Balance Sheet for Support Work</h2>
-    <form id="fWork" autocomplete="off"><div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+    <form id="fWork" autocomplete="off"><div class="frm">
       <input name="date" data-k="q|wdate" type="date" value="${todayISO()}" aria-label="Date" required>
       ${q('purpose','Purpose/Work','class="col-span-2" required')}${q('from','From')}${q('to','To')}${q('mode','Medium of Travel')}
       ${q('transport','Transport Cost')}${q('food','Food Bill')}${q('other','Purchase/Others')}${q('remarks','Remarks')}
@@ -947,7 +961,7 @@ function officeWork(o,T){
   <div class="card mt-3"><h2>Work log</h2><div class="tw"><table class="t work"><thead><tr><th>ID</th><th>Date</th><th>Purpose/Work</th><th>From</th><th>To</th><th>Medium of Travel</th><th class="r">Transport Cost</th><th class="r">Food Bill</th><th class="r">Purchase/Others</th><th class="r">Total</th><th>Remarks</th><th></th></tr></thead><tbody>
     ${byDate(o.work).map(e=>`<tr><td class="mut">${esc(e.no||'')}</td><td>${inp(`of|work|${e.id}|date`,e.date,'type="date" aria-label="Date"')}</td>${text(e,'purpose','Purpose/Work',170)}${text(e,'from','From',60)}${text(e,'to','To',64)}${text(e,'mode','Medium of Travel',100)}${amount(e,'transport','Transport Cost')}${amount(e,'food','Food Bill')}${amount(e,'other','Purchase/Others')}<td class="r num"><b>${money(lineTotal(e))}</b></td>${text(e,'remarks','Remarks',60)}<td>${delBtn('delWork',e.id)}</td></tr>`).join('')}
     <tr class="tot"><td></td><td>Gross Total</td><td></td><td></td><td></td><td></td><td class="r num">${col('transport')}</td><td class="r num">${col('food')}</td><td class="r num">${col('other')}</td><td class="r num">${money(T.gross)}</td><td></td><td></td></tr></tbody></table></div></div>
-  <div class="grid lg:grid-cols-3 gap-3 mt-3 items-start">
+  <div class="grid lg:grid-cols-3 gap-3 mt-3">
     <div class="card lg:col-span-2"><h2>Office Payment Details</h2>
       <form id="fPay" autocomplete="off" class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
         <input name="date" data-k="q|pdate" type="date" value="${todayISO()}" aria-label="Payment date" required>
