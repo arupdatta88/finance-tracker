@@ -808,9 +808,9 @@ const plainSum=x=>clean(x).replace(/[,\s৳]/g,'').replace(/[০-৯]/g,c=>'০�
 /* The separate amounts inside a sum such as 500+300-50; empty for anything with * / or brackets. */
 const partsOf=x=>{const s=plainSum(x);return /^-?(\d*\.?\d+)([+\-](\d*\.?\d+))*$/.test(s)?s.match(/[+\-]?\d*\.?\d+/g):[]};
 function ledgerCard(k,raw,prev,auto){
-  const [icon,color,repeat]=FIELD[k],name=fieldName(k),parts=partsOf(raw),v=ev(raw),total=v===null||isNaN(v)?raw??'':fmtN(v);
+  const [icon,color,repeat]=FIELD[k],name=fieldName(k),parts=partsOf(raw),v=ev(raw),total=v===null||isNaN(v)?raw??'':String(v);
   const head=`<div class="fh"><i data-lucide="${icon}"></i><div><label for="l_${k}">${name}</label><small>${auto!==null?'From Daily Expenditure':prev===null?'Nothing last month':'Last month '+money(prev)}</small></div></div>`;
-  if(auto!==null)return `<div class="fld" style="--c:var(${color})">${head}<div class="money"><span>${CURS[S.settings.currency]}</span><input id="l_${k}" value="${fmtN(auto)}" readonly></div><button type="button" class="btn" data-act="view" data-id="daily">Add or change in Daily Expenditure</button></div>`;
+  if(auto!==null)return `<div class="fld" style="--c:var(${color})">${head}<div class="money"><span>${CURS[S.settings.currency]}</span><input id="l_${k}" value="${auto}" readonly></div><button type="button" class="btn" data-act="view" data-id="daily">Add or change in Daily Expenditure</button></div>`;
   return `<div class="fld" style="--c:var(${color})">${head}
     <div class="money"><span>${CURS[S.settings.currency]}</span><input id="l_${k}" data-k="l|${k}" data-x="${esc(raw??'')}" data-t="${esc(total)}" value="${esc(total)}" placeholder="0" inputmode="text"></div>
     <div class="addrow"><input data-k="adj|l|${k}" inputmode="decimal" placeholder="Add amount" aria-label="Amount to add to ${name}"><button type="button" class="btn" data-act="addL" data-id="${k}" aria-label="Add to ${name}"><i data-lucide="plus"></i>Add</button></div>
