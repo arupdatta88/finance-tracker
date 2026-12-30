@@ -74,6 +74,28 @@ table.t tr.now td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .acct .adj input{flex:1;width:0;font-size:13px}
 .adj .btn{width:30px;padding:0;font-size:16px;line-height:1}
 .adj .add{color:var(--good)}.adj .sub{color:var(--bad)}
+/* Cost-Income entry cards */
+.sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sum3>div{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--c,var(--line));border-radius:8px;padding:12px 14px;box-shadow:var(--shadow);min-width:0}
+.grp{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:20px 0 8px}
+.grp h2{margin:0}
+.flds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px;align-items:start}
+.fld{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0;box-shadow:var(--shadow)}
+.fld:focus-within{border-color:var(--c)}
+.fh{display:flex;align-items:center;gap:10px}
+.fh>i,.fh>svg{width:36px;height:36px;flex-shrink:0;padding:8px;border-radius:9px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.fh label{display:block;font-weight:700;font-size:15px;line-height:1.3}
+.fh small{display:block;font-size:12px;color:var(--mut)}
+.money{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--page)}
+.money:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.money span{font-size:18px;color:var(--mut)}
+.fld .money input{flex:1;width:100%;border:0;outline:0;background:transparent;padding:8px 0;text-align:right;font:700 24px Manrope,'DM Sans',sans-serif;font-variant-numeric:tabular-nums}
+.addrow{display:flex;gap:6px}
+.addrow input{flex:1;width:0;border-radius:8px}
+.addrow .btn{border-radius:8px}
+.parts{display:flex;flex-wrap:wrap;gap:6px}
+.parts button{border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--page);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.parts button:hover{border-color:var(--bad);color:var(--bad)}
 .bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px}
 .neg{color:var(--bad)}
 .chart{position:relative;height:260px}
@@ -113,6 +135,8 @@ dialog::backdrop{background:#0007}
  .pill{min-height:40px}
  input[type=checkbox],input[type=radio]{width:20px!important;height:20px;vertical-align:middle;accent-color:var(--accent)}
  .card{padding:14px}
+ .sum3{gap:6px}.sum3>div{padding:8px}.sum3 .kpi{font-size:17px}
+ .parts button{min-height:34px}
  .title{font-size:24px;margin-bottom:14px}
  .kpi{font-size:20px}
  .accts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -684,6 +708,7 @@ const acct=(label,field,val,out)=>`<div class="acct${out?' out':''}"><div class=
 
 /* sign: 1 adds, -1 subtracts, 0 (Enter key) follows the sign that was typed */
 function adjust(field,sign){
+  if(field.startsWith('l|'))return addLedger(field.slice(2));
   const box=document.querySelector(`[data-k="${CSS.escape('adj|'+field)}"]`);if(!box)return;
   const v=ev(box.value);
   if(v===null||isNaN(v)){toast('Type an amount first, e.g. 500 or 200+50','err');box.focus();return}
@@ -726,7 +751,7 @@ V.daily=()=>{
       <div><h2 class="!mb-1">Current Account Status</h2><div class="mut text-xs">Edit a balance directly, or type an amount and press + to add or − to subtract.</div></div>
       <div class="text-right ml-auto"><div class="kl">Total (BDT)</div><div class="kpi num">${money(accTotal(m))}</div></div>
     </div>
-    <div class="accts">${S.settings.accounts.map(a=>acct(a,'acc|'+a,m.accounts[a])).join('')}${acct('nSave (USD)','nsave',m.nsave,1)}${acct('Freelance Income','freelance',freelanceOf(m),1)}</div>
+    <div class="accts">${S.settings.accounts.map(a=>acct(a,'acc|'+a,m.accounts[a])).join('')}${acct('nSave (USD)','nsave',m.nsave,1)}${acct('Freelance Income','freelance',has(freelanceOf(m))?ev(freelanceOf(m)):'',1)}</div>
   </section>
   <div class="card mt-3"><div class="flex justify-between flex-wrap gap-2 mb-2"><h2>Daily Expenses</h2>${modeTabs(UI.dMode,'dMode')}</div>
     ${UI.dMode==='grid'?grid('d'):rows?`<div class="tw"><table class="t cards daily"><thead><tr><th>Date</th><th>Item / description</th><th>Category</th><th>Payment</th><th class="r">Amount</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="mut py-6 text-center">No expenses this month yet.</div>'}
@@ -775,6 +800,35 @@ V.market=()=>{
   <div class="card mt-3"><h2>নতুন খাতের নাম · Extra categories (slots 6–8)</h2><div class="grid md:grid-cols-3 gap-2">${[5,6,7].map(i=>inp('cat|'+i,S.settings.marketCats[i],`placeholder="Category ${i+1} name" aria-label="Extra category ${i+1}"`)).join('')}</div></div>`;
 };
 
+/* icon, colour, and whether last month's figure is offered as a one-tap fill (for amounts that tend to repeat) */
+const FIELD={salary:['briefcase','--s1',1],freelance:['laptop','--s1'],home:['house','--s2',1],personal:['user','--s2'],
+  marriage:['heart','--accent'],medical:['heart-pulse','--accent'],son:['baby','--accent'],electric:['zap','--s3',1]};
+const fieldName=k=>LEDGER.find(x=>x[0]===k)[1];
+const plainSum=x=>clean(x).replace(/[,\s৳]/g,'').replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c));
+/* The separate amounts inside a sum such as 500+300-50; empty for anything with * / or brackets. */
+const partsOf=x=>{const s=plainSum(x);return /^-?(\d*\.?\d+)([+\-](\d*\.?\d+))*$/.test(s)?s.match(/[+\-]?\d*\.?\d+/g):[]};
+function ledgerCard(k,raw,prev,auto){
+  const [icon,color,repeat]=FIELD[k],name=fieldName(k),parts=partsOf(raw),v=ev(raw),total=v===null||isNaN(v)?raw??'':fmtN(v);
+  const head=`<div class="fh"><i data-lucide="${icon}"></i><div><label for="l_${k}">${name}</label><small>${auto!==null?'From Daily Expenditure':prev===null?'Nothing last month':'Last month '+money(prev)}</small></div></div>`;
+  if(auto!==null)return `<div class="fld" style="--c:var(${color})">${head}<div class="money"><span>${CURS[S.settings.currency]}</span><input id="l_${k}" value="${fmtN(auto)}" readonly></div><button type="button" class="btn" data-act="view" data-id="daily">Add or change in Daily Expenditure</button></div>`;
+  return `<div class="fld" style="--c:var(${color})">${head}
+    <div class="money"><span>${CURS[S.settings.currency]}</span><input id="l_${k}" data-k="l|${k}" data-x="${esc(raw??'')}" data-t="${esc(total)}" value="${esc(total)}" placeholder="0" inputmode="text"></div>
+    <div class="addrow"><input data-k="adj|l|${k}" inputmode="decimal" placeholder="Add amount" aria-label="Amount to add to ${name}"><button type="button" class="btn" data-act="addL" data-id="${k}" aria-label="Add to ${name}"><i data-lucide="plus"></i>Add</button></div>
+    ${parts.length>1?`<div class="parts">${parts.map((p,i)=>`<button type="button" data-act="delPart" data-id="${k}|${i}" title="Remove this amount" aria-label="Remove ${money(+p)} from ${name}">${money(+p)} ×</button>`).join('')}</div>`:''}
+    ${repeat&&clean(raw)===''&&prev!==null?`<button type="button" class="btn sm" data-act="samePrev" data-id="${k}">Same as last month · ${money(prev)}</button>`:''}</div>`;
+}
+function setLedger(k,val){const m=MW();if(k==='freelance')m.freelance=m.ledger.freelance=val;else m.ledger[k]=val}
+const ledgerRaw=k=>clean(k==='freelance'?freelanceOf(M()):M().ledger[k]);
+/* Adds to the sum instead of replacing it, so each amount stays visible. */
+function addLedger(k){
+  const box=document.querySelector(`[data-k="adj|l|${k}"]`);if(!box)return;
+  const add=plainSum(box.value).replace(/^\+/,'');
+  if(!has(add)){toast('Type an amount first, e.g. 500 or 200+50','err');box.focus();return}
+  const undo=snapshot(),old=plainSum(ledgerRaw(k));
+  setLedger(k,old?old+(add.startsWith('-')?'':'+')+add:add);
+  save();box.value='';render();document.querySelector(`[data-k="adj|l|${k}"]`)?.focus({preventScroll:true});
+  toast(`${fieldName(k)}: ${money(ev(add))} added`,'',undo);
+}
 V.budget=()=>{
   const m=M(),L=ledger(m),l={...m.ledger,freelance:freelanceOf(m),personal:personalOf(m)};
   const block=(title,list)=>{
@@ -785,16 +839,19 @@ V.budget=()=>{
       <td style="min-width:120px">${st?`<div class="bar"><i style="width:${Math.min(p,1)*100}%;background:${st[0]}"></i></div><div class="text-xs" style="color:${st[0]}">${isFinite(p)?Math.round(p*100)+'% · ':''}${st[1]}</div>`:'<span class="mut">—</span>'}</td></tr>`}).join('');
     return `<div class="card mt-3"><h2>${title}</h2><div class="tw"><table class="t cards budget"><thead><tr><th>Category</th><th class="r">Budgeted</th><th class="r">Spent</th><th class="r">Variance</th><th>% Used</th></tr></thead><tbody>${rows}<tr class="tot"><td>Total</td><td class="r num" data-l="Budgeted">${any?money(r2(tb)):'—'}</td><td class="r num" data-l="Spent">${money(r2(ts))}</td><td class="r num" data-l="Variance">${any?money(r2(tb-ts)):'—'}</td><td>${any&&tb?Math.round(ts/tb*100)+'%':''}</td></tr></tbody></table></div></div>`;
   };
-  const f=(k,n)=>`<label class="block"><span class="kl">${n}</span>${amtInp('l|'+k,l[k],n).replace('<input ','<input class="w-full" ')}</label>`;
-  return `<div class="card"><h2>Income, Cost &amp; Savings — ${keyLabel(UI.key)}</h2>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${f('salary','Salary / Other')}${f('freelance','Freelance')}${f('home','Home')}${fromDaily(m)?`<label class="block"><span class="kl">Personal</span><input class="w-full" value="${dailyTotal(m)}" style="text-align:right" title="Total Spent from Daily Expenditure" aria-label="Personal, from Daily Expenditure" readonly></label>`:f('personal','Personal')}</div>
-    <div class="grid grid-cols-3 gap-3 mt-3">${[['Total Income',L.income],['Total Cost',L.cost],['Savings',L.savings]].map(([n,v])=>`<div><div class="kl">${n}</div><div class="kpi ${signCls(v)}">${money(v)}</div></div>`).join('')}</div>
-    <div class="mut text-xs mt-2">From your logs this month: Market ${money(marketTotal(m))} · Daily ${money(dailyTotal(m))}. ${fromDaily(m)?'Personal is the Daily Expenditure Total Spent; change it on the Daily Expenditure page.':'Personal fills in from Daily Expenditure once this month has daily entries.'} Market is not added to Home or Personal.</div>
-    <h2 class="mt-4">Tracked separately <span class="mut font-normal">(not subtracted from Savings)</span></h2>
-    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">${f('marriage','Marriage')}${f('medical','Medical')}${f('son','Abhiraj (Son)')}</div>
-    <h2 class="mt-4">House bills &amp; note</h2>
-    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3"><label class="block"><span class="kl">Rent Paid (বাসা ভাড়া) — date</span>${inp('l|rent',l.rent||'','type="date" class="w-full"')}</label>${f('electric','Electric Recharge')}<label class="block"><span class="kl">Note</span>${inp('l|note',l.note||'','class="w-full"')}</label></div>
-  </div>
+  const prev=ledger(M(shiftKey(UI.key,-1)));
+  const card=(k)=>ledgerCard(k,l[k],prev[k],k==='personal'&&fromDaily(m)?dailyTotal(m):null);
+  const group=(title,hint,keys,extra='')=>`<div class="grp"><h2>${title}</h2><span class="mut text-xs">${hint}</span></div><div class="flds">${keys.map(card).join('')}${extra}</div>`;
+  const rent=`<div class="fld" style="--c:var(--s3)"><div class="fh"><i data-lucide="key-round"></i><div><label for="l_rent">Rent Paid (বাসা ভাড়া)</label><small>${l.rent?'Paid':'Not marked as paid'}</small></div></div>
+    <div class="addrow">${inp('l|rent',l.rent||'','id="l_rent" type="date" aria-label="Date rent was paid"')}<button type="button" class="btn" data-act="rentToday">Paid today</button></div></div>`;
+  const note=`<div class="fld" style="--c:var(--sage)"><div class="fh"><i data-lucide="sticky-note"></i><div><label for="l_note">Note</label><small>Anything to remember about this month</small></div></div>${inp('l|note',l.note||'','id="l_note" placeholder="Write a note" style="border-radius:8px"')}</div>`;
+  return `<div class="sum3">${[['Total Income',L.income,'--s1'],['Total Cost',L.cost,'--s2'],['Savings',L.savings,'--s3']].map(([n,v,c])=>`<div style="--c:var(${c})"><div class="kl">${n}</div><div class="kpi num ${signCls(v)}">${money(v)}</div></div>`).join('')}</div>
+  <div class="mut text-xs mt-2">Type a new amount in “Add amount” and press Enter, and it is added to the total. To correct a total, edit the big number. Everything saves by itself.</div>
+  ${group('Income','Money received this month',['salary','freelance'])}
+  ${group('Cost','Subtracted from income',['home','personal'])}
+  ${group('Tracked separately','Not subtracted from Savings',['marriage','medical','son'])}
+  ${group('House bills &amp; note','',['electric'],rent+note)}
+  <div class="mut text-xs mt-3">From your logs this month: Market ${money(marketTotal(m))} · Daily ${money(dailyTotal(m))}. Market is not added to Home or Personal.</div>
   ${block('Market budgets',budgetKeys().filter(b=>b.g==='Market'))}
   ${block('Daily expenditure budgets',budgetKeys().filter(b=>b.g==='Daily'))}
   ${block('Home &amp; Personal limits (compared with the ledger above)',ledgerBudgets())}`;
@@ -1064,6 +1121,10 @@ const ACT={
   mCat:id=>{UI.mCat=+id;render();document.querySelector('[data-k="q|name"]').focus()},
   dMode:id=>{UI.dMode=id;render()},mMode:id=>{UI.mMode=id;render()},
   adjAdd:id=>adjust(id,1),adjSub:id=>adjust(id,-1),
+  addL:addLedger,
+  delPart:id=>{const [k,i]=id.split('|'),undo=snapshot(),p=partsOf(ledgerRaw(k));p.splice(+i,1);setLedger(k,p.join('').replace(/^\+/,''));save();render();toast('Amount removed','',undo)},
+  samePrev:k=>{const undo=snapshot(),v=ledger(M(shiftKey(UI.key,-1)))[k];if(v===null)return;setLedger(k,String(v));save();render();toast(`${fieldName(k)}: copied from last month`,'',undo)},
+  rentToday:()=>{const undo=snapshot();MW().ledger.rent=todayISO();save();render();toast('Rent marked as paid today','',undo)},
   delD:id=>removeFrom(MW().daily,id,'Expense'),
   delM:id=>removeFrom(MW().market,id,'Item'),
   addEvent:()=>{S.events.running.push({id:uid(),name:'',currency:'TK',amounts:[]});save();render()},
