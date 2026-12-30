@@ -760,7 +760,6 @@ V.daily=()=>{
 
 V.market=()=>{
   const m=M(),y=+UI.key.slice(0,4),Y=marketYear(y);
-  const planned=m.market.filter(e=>clean(e.amt)==='');
   const rows=[...m.market].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.cat-b.cat).map(e=>`<tr>
     <td data-l="Date">${inp(`m|${e.id}|date`,e.date||'','type="date" aria-label="Date"')}</td>
     <td style="min-width:150px">${inp(`m|${e.id}|name`,e.name||'','placeholder="Item" aria-label="Item"')}</td>
@@ -772,12 +771,11 @@ V.market=()=>{
     <td data-l="Payment"><select data-k="m|${e.id}|method">${methodOpts(e.method)}</select></td>
     <td data-l="Repeat"><input type="checkbox" data-k="m|${e.id}|rec" ${e.rec?'checked':''} aria-label="Repeat every month" style="width:auto"></td>
     <td class="del">${delBtn('delM',e.id)}</td></tr>`).join('');
-  return `<div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+  return `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
     ${kpi('এই মাসের খরচ · Selected month',money(marketTotal(m)))}
     ${kpi('গত মাসের খরচ · Previous month',money(marketTotal(M(shiftKey(UI.key,-1)))))}
     ${kpi(`এই বছরের খরচ · ${y}`,money(Y.total))}
     ${kpi('মাসিক গড় · Monthly average',money(r2(Y.avg)),'Months with spending only')}
-    ${kpi('Still to buy (estimate)',money(sum(planned.map(e=>nz(e.est)))),`${planned.length} item${planned.length===1?'':'s'}`)}
   </div>
   <form class="card mt-3" id="fMarket" autocomplete="off">
     <h2>Quick add <span class="mut font-normal">— leave Actual empty to put it on the shopping list</span></h2>
