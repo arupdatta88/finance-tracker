@@ -613,6 +613,34 @@ function officeTotals(){
     claimed:sum(o.pay.map(p=>nz(p.claim))),
     balance:r2(received-gross)};                                       /* M47 = M46 - M45 */
 }
+/* Office salary fills Cost-Income's Salary / Other for the month it was earned. The "For month" text
+   ("2026 December", "Dec 2026", "2026-12", "December") decides; a missing year comes from the date
+   received. Text naming no month, or several, is left alone. */
+function salaryMonth(e){
+  const t=String(e.month||'').toLowerCase().replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c));
+  const iso=t.trim().match(/^(20\d\d)[-\/.](0?[1-9]|1[0-2])$/);if(iso)return `${iso[1]}-${pad(iso[2])}`;
+  const found=(t.match(/[a-z]+/g)||[]).map(w=>MONTHS.findIndex(n=>w.length>2&&(n.toLowerCase().startsWith(w)||w==='sept'&&n==='September'))).filter(i=>i>=0);
+  if(found.length!==1)return null;
+  const m=found[0]+1,got=e.date||'';let y=t.match(/20\d\d/)?.[0];
+  if(!y){if(!got)return null;y=+got.slice(0,4)-(m-+got.slice(5,7)>6?1:0)} /* "December" paid in January */
+  return `${y}-${pad(m)}`;
+}
+function salaryByMonth(){const o={};OF().salary.forEach(e=>{const k=salaryMonth(e),v=ev(e.amt);if(k&&v!==null&&!isNaN(v))(o[k]||=[]).push(v)});return o}
+/* Call with salaryByMonth() taken before a change. Only months whose receipts changed are written,
+   so imported and hand-typed history stays as it is. */
+function syncSalary(before){
+  const after=salaryByMonth(),done=[];
+  for(const k of new Set([...Object.keys(before),...Object.keys(after)])){
+    const text=l=>(l||[]).join('+').replace(/\+-/g,'-'),now=text(after[k]),old=M(k).ledger.salary;
+    if(text(before[k])===now)continue;
+    /* the last receipt was removed: clear the field only if it still holds the office figure */
+    if(!now&&!(has(old)&&ev(old)===sum(before[k])))continue;
+    const replaced=has(old)&&ev(old)!==sum(before[k]||[])&&ev(old)!==sum(after[k]||[]);
+    MW(k).ledger.salary=now;
+    done.push(`Cost-Income ${keyLabel(k)} salary ${now?'set to '+money(sum(after[k])):'cleared'}${replaced?` (was ${money(ev(old))})`:''}`);
+  }
+  return done.join(' · ');
+}
 /* Newest first. A row without a date (the sheet's "Adjustment") stays beside the row it followed. */
 function byDate(list){let last='';return list.map((e,i)=>[last=e.date||last,i,e]).sort((a,b)=>b[0].localeCompare(a[0])||b[1]-a[1]).map(x=>x[2])}
 function officeYears(list,value){const y={};list.forEach(e=>{const k=e.date?e.date.slice(0,4):'No date';(y[k]||=[]).push(value(e))});return Object.keys(y).sort().map(k=>[k,y[k]])}
@@ -937,7 +965,8 @@ function officeSalary(o,T){
       <input name="date" data-k="q|sdate" type="date" value="${todayISO()}" aria-label="Date received" required>
       <input name="amt" data-k="q|samt" placeholder="Received" aria-label="Received" required>
       <input name="month" data-k="q|smonth" placeholder="For month, e.g. 2026 December" aria-label="For month" required>
-      <button class="btn pri"><i data-lucide="plus"></i>Add salary</button></div></form>
+      <button class="btn pri"><i data-lucide="plus"></i>Add salary</button></div>
+      <div class="mut text-xs mt-2">Also fills Salary / Other in Cost-Income for the month written in “For month”.</div></form>
   <div class="grid lg:grid-cols-3 gap-3 mt-3">
     <div class="card lg:col-span-2"><h2>Salary Details</h2><div class="tw"><table class="t"><thead><tr><th>Date</th><th class="r">Received</th><th>Month</th><th></th></tr></thead><tbody>
       ${byDate(o.salary).map(e=>`<tr><td>${inp(`of|salary|${e.id}|date`,e.date,'type="date" aria-label="Date received"')}</td><td>${totInp(`of|salary|${e.id}|amt`,e.amt,'Received')}</td><td style="min-width:190px">${inp(`of|salary|${e.id}|month`,e.month,'aria-label="For month"')}</td><td>${delBtn('delSal',e.id)}</td></tr>`).join('')}
@@ -1042,7 +1071,10 @@ function commit(el){
     old.forEach(e=>list.splice(list.indexOf(e),1));
     if(v!=='')list.push({...(old[0]||{id:uid(),date:b,cat,note:'',method:'',name:''}),amt:v});
   }
-  else if(type==='of'){const e=OF()[a].find(x=>x.id===b);if(e)e[c]=v}
+  else if(type==='of'){
+    const e=OF()[a].find(x=>x.id===b);
+    if(e){const undo=snapshot(),before=salaryByMonth();e[c]=v;const note=a==='salary'?syncSalary(before):'';if(note)toast(note,'',undo)}
+  }
   else if(type==='dnote'){const m=MW(),o=a==='d'?m.dn:m.mn;v?o[b]=v:delete o[b]}
   else if(type==='b'){const m=MW();v!==''?m.budgets[a]=v:delete m.budgets[a]}
   else if(type==='freelance'||(type==='l'&&a==='freelance')){const m=MW();m.freelance=m.ledger.freelance=v}
@@ -1086,8 +1118,9 @@ document.addEventListener('submit',e=>{
   }
   if(f.id==='fSal'){
     if(!has(d.amt))return toast('Enter the amount received','err');
-    OF().salary.push({id:uid(),date:d.date,amt:clean(d.amt),month:d.month.trim()});save();f.amt.value='';f.month.value='';
-    toast(`Salary added · ${money(ev(d.amt))}`);render();
+    const undo=snapshot(),before=salaryByMonth(),e={id:uid(),date:d.date,amt:clean(d.amt),month:d.month.trim()};
+    OF().salary.push(e);const note=syncSalary(before);save();f.amt.value='';f.month.value='';
+    toast(`Salary added · ${money(ev(d.amt))} · ${note||(salaryMonth(e)?'Cost-Income unchanged':'not copied to Cost-Income: write the month like “December 2026”')}`,'',undo);render();
   }
   if(f.id==='fWork'){
     if(['transport','food','other'].some(k=>invalid(d[k])))return toast('Costs must be a number or sum','err');
@@ -1144,7 +1177,7 @@ const ACT={
   addPast:()=>{S.events.past.push({id:uid(),name:'',tk:'',npr:'',inr:''});save();render()},
   delPast:id=>removeFrom(S.events.past,id,'Row'),
   oTab:id=>{UI.oTab=id;render()},
-  delSal:id=>removeFrom(OF().salary,id,'Salary row'),
+  delSal:id=>{const undo=snapshot(),list=OF().salary,i=list.findIndex(x=>x.id===id);if(i<0)return;const before=salaryByMonth();list.splice(i,1);const note=syncSalary(before);save();render();toast('Salary row deleted'+(note?' · '+note:''),'',undo)},
   delWork:id=>removeFrom(OF().work,id,'Work entry'),
   delPay:id=>removeFrom(OF().pay,id,'Payment'),
   import:()=>$('#xlsIn').click(),
